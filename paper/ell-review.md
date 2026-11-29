@@ -479,7 +479,7 @@ unchanged; what differs is only how a constraint family becomes a cut.
 
 - Robust convex optimization
 
-  - oracle technique: affine arithmetic for the worst-case scenario
+  - oracle technique: worst-case evaluation over the uncertainty set
 
 - Parametric network potential problem
 
@@ -565,100 +565,16 @@ The piecewise convex linear approximation of [@Aliabadi2013Robust] makes the rob
 
 It is even possible to reuse the original oracle to compose the robust counterpart.
 
-It should be noted that the "argmax" may be non-convex, which may make it challenging to solve. For more complex problems, one potential approach is to utilize affine arithmetic as a computational aid [@liu2007robust].
-
-#### Affine Arithmetic and the Worst-Case Oracle {#sec:affine}
-
-The robust oracle for @eq:robust-optim must repeatedly evaluate the worst-case
-value $\sup_{q \in \mathcal{Q}} f_j(x, q)$ and differentiate it with respect to
-$x$. When $\mathcal{Q}$ is a box, that is, the Cartesian product of finitely
-many intervals, the naive strategy evaluates $f_j$ at every vertex of the box.
-The number of vertices is exponential in the number of uncertain parameters, so
-this scenario-enumeration oracle is affordable only for a handful of
-uncertainties and is poorly suited to the cutting-plane method, which may
-require many oracle calls along the trajectory.
-
-Affine arithmetic replaces enumeration by a first-order propagation of
-uncertainty. Each uncertain parameter is written once in the form
-$$\hat{q} = q_0 + \sum_{k=1}^{K} q_k\,\epsilon_k, \qquad \epsilon_k \in [-1, 1],$$
-where $q_0, \ldots, q_K$ are known constants and the symbols $\epsilon_k$ are
-independent. Every intermediate quantity produced while evaluating
-$f_j(x, \cdot)$ is kept in the same affine representation. Addition and
-multiplication by constants are exact, whereas a general nonlinear operation is
-replaced by its affineization together with an error term that bounds the
-residual curvature. The essential point is that, for a fixed $x$, the
-propagated coefficients are obtained at a cost proportional to the size of the
-expression and to the number of symbols $K$, independently of the number of
-vertices of $\mathcal{Q}$.
-
-Because the resulting form is affine in the symbols, its range over the box is
-available in closed form. Writing the affine approximation of the $j$-th
-constraint as
-$$f_j(x, q) \approx c_0(x) + \sum_{k=1}^{K} c_k(x)\,\epsilon_k,$$
-the extreme values of $f_j$ over $\mathcal{Q}$ are
-$$\underline{f}_j(x) = c_0(x) - \sum_{k=1}^{K} \lvert c_k(x) \rvert, \qquad
-  \overline{f}_j(x) = c_0(x) + \sum_{k=1}^{K} \lvert c_k(x) \rvert.$$
-The upper end point $\overline{f}_j(x)$ is the worst-case value predicted by
-the affine model, and the sign pattern of the coefficients identifies the
-scenario $\epsilon_k = \operatorname{sign}(c_k(x))$ that attains it. The oracle
-then evaluates the true functions at that scenario and issues the cut
-$(g, \beta) = (\partial f_j(x_0, q_0), f_j(x_0, q_0))$ prescribed in the
-algorithm above. If $\overline{f}_j(x) \le 0$ for every $j$ at an accepted
-point, the design is certified feasible for all $q \in \mathcal{Q}$.
-
-Two properties make affine arithmetic attractive in this setting. First, it
-subsumes ordinary interval arithmetic: by retaining the linear dependence on
-each symbol, it removes much of the overestimation caused by the dependency
-problem, in which the same variable occurring twice would otherwise be treated
-as two independent quantities. Second, its cost grows polynomially rather than
-exponentially in the number of uncertain parameters, which is precisely the
-regime in which the robust counterpart would otherwise be intractable. The
-approach was proposed for robust geometric programming in [@liu2007robust].
-
-#### Residual Error and the Status of the Affine Bound {#sec:affine_error}
-
-The approximation has a residual, and the residual has to be classified before
-the oracle can be trusted. Every nonlinear operation is replaced by its
-affineization plus an error term that bounds the discarded curvature, so the
-propagated affine form is not the function but an enclosure of it. Three
-consequences follow, and they are what separates a sound oracle from a merely
-convenient one.
-
-First, the enclosure is one-sided in the direction that matters: the upper end
-point $\overline{f}_j(x)$ of the affine form overestimates the true worst case,
-so $\overline{f}_j(x) \le 0$ certifies feasibility for all $q \in \mathcal{Q}$,
-while $\overline{f}_j(x) > 0$ certifies nothing. The oracle therefore uses the
-affine model only to propose a scenario, then evaluates the true function at
-that scenario and issues a cut only if the true value is in fact positive. The
-cut is then exact, because it is built from the true value and the true
-subgradient; the residual curvature shows up as a missed opportunity, never as
-an invalid cut. An iteration in which the proposed scenario turns out not to be
-violated simply produces no cut, and the query is repeated at the next center.
-
-Second, the worst-case scenario is only available in closed form when
-$\mathcal{Q}$ is a box. The sign pattern $\epsilon_k = \operatorname{sign}(c_k(x))$
-is then admissible by construction. For a polytope, an ellipsoid, or a set
-coupled through the parameters, that sign pattern need not lie in
-$\mathcal{Q}$; maximizing the affine form over $\mathcal{Q}$ is then itself a
-convex, but no longer closed-form, problem, and the solver must project or
-repair the proposed scenario before evaluating it. This is a bounded cost,
-because the subproblem lives in the space of uncertainty and not in the design
-space, but it must be budgeted. If $\mathcal{Q}$ is not convex - a union of
-boxes, a set defined by integer restrictions on some of the parameters - the
-maximization over it is NP-hard in general, and the oracle cannot resolve it
-exactly. The sound fallback is to maximize over a convex relaxation and to
-accept the resulting overestimate as the certified bound; the cut remains valid,
-because it is built from an exactly evaluated scenario, but the iteration count
-deteriorates with the gap between the relaxation and the true set.
-
-Third, overestimation compounds along the expression: each affineization adds
-its error term, and a long chain of operations can inflate the bound until it is
-useless even though each individual step is valid. The practical remedy is not
-a tighter proof but a shorter expression - evaluate part of the model in exact
-arithmetic, or split a product into a linear part plus a small residual that is
-treated as a fresh symbol. The interval of the bound should be inspected when a
-robust oracle refuses points that the true model accepts; a widening bound is
-visible in the coefficients long before it becomes a convergence failure.
+The worst case is therefore reduced to a small optimization problem in the
+uncertainty space, solved once per oracle call. When that problem is convex it
+can be solved exactly by a convex solver inside the oracle, and the cost depends
+on the size of the uncertainty set rather than on the design dimension. When the
+dependence of the constraint on the parameters is monotone, the maximizer is a
+single vertex of the box and is selected by inspection, as in the example above.
+If the maximization is neither convex nor monotone - for instance when the
+parameters enter a non-convex constraint - the oracle inherits that difficulty,
+and the cutting-plane method is no better than the worst-case subproblem it must
+solve.
 
 ### Multi-parameter Network Problems {#sec:network}
 
@@ -1565,7 +1481,7 @@ While the ellipsoid method may be perceived as slower than interior-point method
 
 The advantages above come with limitations that the preceding sections establish and that a prospective user should weigh. The method cannot exploit sparsity in the problem data, so any structural efficiency must be supplied by the separation oracle, and its iteration budget of order $n^2$ means that interior-point methods scale better as the number of design variables grows (@sec:compare). The comparison in @sec:compare is itself a research-grade implementation set against a mature solver stack: the interior-point path admits warm starts, whereas the ellipsoid method restarts from a containing body, and the per-iteration overhead of an interpreted environment can reverse the ranking even when the compiled method is faster; the stopping criteria are now matched and the two solutions are scored for equal accuracy, but the comparison remains sensitive to the language of expression. What the comparison supports is a division of labour (@tbl:division_of_labour) rather than a ranking: the two methods consume different inputs, and the right question is whether the constraints can be assembled, not which method is faster on the problems where both apply.
 
-Numerical robustness is not automatic either: the direct matrix representation can lose positive definiteness silently, which motivates the factorized variant of @sec:stable_ellipsoid; an absolute stopping threshold on a scale-dependent quantity must be paired with the stall guard of @sec:termination; and a triangular factor must be inverted by triangular back-substitution rather than a general symmetric routine (@sec:ccp). Each of these is now backed by an explicit mechanism: an opt-in definiteness check that reports a distinct failure status, a stall guard enabled by default, and reusable helpers for verifying an oracle. The oracle frameworks carry approximation risks of their own, and the survey now classifies them rather than merely listing them. The residual curvature of affine arithmetic (@sec:affine_error) is one-sided: it can reject a point that the true model accepts, but it cannot certify a violation, so the oracle always re-evaluates exactly and the error costs iterations rather than correctness. The retry loop of the discrete oracle (@sec:discrete_oracle) is bounded and cannot prevent termination, but it bounds the work and not the quality, since the discrete problem is non-convex. A hard trust region in the convex-concave procedure (@sec:ccp) can introduce a bias that does not vanish with the sample size, which is why the surrogate is left unconstrained. These are the price of a solver that applies where interior-point methods cannot, and they are the reason its practical viability rests on compiled execution, floating-point discipline, and domain-specific oracle engineering.
+Numerical robustness is not automatic either: the direct matrix representation can lose positive definiteness silently, which motivates the factorized variant of @sec:stable_ellipsoid; an absolute stopping threshold on a scale-dependent quantity must be paired with the stall guard of @sec:termination; and a triangular factor must be inverted by triangular back-substitution rather than a general symmetric routine (@sec:ccp). Each of these is now backed by an explicit mechanism: an opt-in definiteness check that reports a distinct failure status, a stall guard enabled by default, and reusable helpers for verifying an oracle. The oracle frameworks carry approximation risks of their own, and the survey now classifies them rather than merely listing them. The retry loop of the discrete oracle (@sec:discrete_oracle) is bounded and cannot prevent termination, but it bounds the work and not the quality, since the discrete problem is non-convex. A hard trust region in the convex-concave procedure (@sec:ccp) can introduce a bias that does not vanish with the sample size, which is why the surrogate is left unconstrained. These are the price of a solver that applies where interior-point methods cannot, and they are the reason its practical viability rests on compiled execution, floating-point discipline, and domain-specific oracle engineering.
 
 One qualification tempers the last of these. The separation oracle is usually the entry barrier, and with capable language-model assistance the authoring of one is no longer the obstacle it once was. Verification is not delegated so easily: the method is only as sound as the oracle it queries, and an invalid cut or a wrong subgradient returns a wrong answer without any signal in the iteration count. The user's effort shifts from writing the oracle to testing it, a real reduction that nevertheless leaves the domain knowledge, and the responsibility for correctness, where it was.
 
