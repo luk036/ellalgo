@@ -1,0 +1,13 @@
+---
+author:
+  - 'Wai-Shing Luk\thanks{Fudan University}'
+documentclass: siamltex
+classoption:
+  - leqno
+keywords:
+  - Ellipsoid method
+  - Cutting-plane method
+  - Separation oracle
+  - Cholesky Factorization
+thanks: This work was supported by ...
+...
