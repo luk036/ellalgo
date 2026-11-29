@@ -10,6 +10,9 @@
 #   * --shift-heading-level-by=-1 because the body headings start at "##" (title is the H1);
 #     without it pandoc emits no \section and numbering degrades to 0.1, 0.2, ...
 #   * ell-review.md references the existing .pdf figures, so no SVG converter is needed.
+#     The two lowpass-filter figures are not archived snapshots: `make figs`
+#     regenerates them from the reference implementation (needs ellalgo, numpy and
+#     matplotlib) with figs/lowpass_design.py.
 #   * secspacing.lua removes the non-breaking space pandoc-crossref puts in section
 #     references ("§~\ref{...}"), so "§4.2" is printed rather than "§ 4.2".
 
@@ -21,7 +24,7 @@ PAPER_FLAGS := -F $(CROSSREF) --lua-filter=secspacing.lua --citeproc -s -t latex
                --shift-heading-level-by=-1 --csl=$(CSL)
 PAPER_META  := ell-review.yaml latex.yaml crossref.yaml
 
-.PHONY: all paper multiplierless mle html slides clean
+.PHONY: all paper multiplierless mle html slides figs clean
 
 all: paper
 
@@ -30,6 +33,11 @@ paper: ell-review.pdf
 
 ell-review.pdf: ell-review.md $(PAPER_META) $(CSL) secspacing.lua
 	$(PANDOC) $(PAPER_FLAGS) $(PAPER_META) ell-review.md -o $@
+
+# --- Figures (regenerated from the reference implementation) ----------------
+# Writes ellipsoid.files/lowpass.pdf and ellipsoid.files/csdlowpass.pdf.
+figs:
+	python figs/lowpass_design.py
 
 # --- Multiplierless FIR paper ----------------------------------------------
 # Shares latex.yaml and crossref.yaml with the main paper; same PAPER_FLAGS.
