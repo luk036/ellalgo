@@ -72,7 +72,7 @@ $$g^\mathsf{T}(x - x_0) + \beta \le 0, \quad \beta \ge 0, \; g \neq 0, \; \foral
 |:--|:--|:--|
 | **central** ⭕ | $\beta = 0$ | the plane passes through $x_0$ |
 | **deep** 🔻 | $\beta > 0$ | $x_0$ is strictly cut off |
-| **shadow** 🌓 | $\beta < 0$ | $x_0$ already lies inside |
+| **shallow** 🌓 | $\beta < 0$ | $x_0$ already lies inside |
 
 - A convex $f$ gives a cut for free: $(g, \beta) = (\partial f(x_0),\, f(x_0))$ 🪄
 - Differentiable $f$ → the subgradient is the gradient.
@@ -134,7 +134,7 @@ $$
   \node[nblue, above right=10mm and 20mm of m] (r) {robust\\optimization};
   \node[nblue, right=20mm of m] (n) {parametric\\network};
   \node[nblue, below right=10mm and 20mm of m] (l) {matrix\\inequalities};
-  \node[nyellow, right=of r, font=\tiny] (ra) {affine\\arithmetic};
+  \node[nyellow, right=of r, font=\tiny] (ra) {worst-case\\evaluation};
   \node[nyellow, right=of n, font=\tiny] (nn) {negative\\cycle};
   \node[nyellow, right=of l, font=\tiny] (lc) {Cholesky};
   \draw[ar] (m) -- (r);
@@ -159,8 +159,8 @@ $$
 $$
 
 - Oracle: maximize over $q$ and return the cut at the maximizer 🎯
-- **Affine arithmetic** propagates uncertainty symbolically, avoiding the $2^K$ vertices of a box 🧮
-- Certified feasible iff the affine upper bound $\bar{f}_j(x) \le 0$ for every $j$.
+- The maximization is a small subproblem in the uncertainty space — exact when convex, a single box vertex when monotone 📐
+- If it is neither, the oracle inherits that difficulty, and no cut geometry can repair it ⚠️
 
 ## 🕸️ Parametric Network Problems
 
@@ -181,15 +181,6 @@ $$v = R_{:p,:p}^{-1} e_p, \qquad v^\mathsf{T} F_{:p,:p}(x_0)\, v < 0,$$
 $$\text{cut} \;=\; \bigl(-v^\mathsf{T} \partial F_{:p,:p}\, v, \; -v^\mathsf{T} F_{:p,:p}\, v\bigr).$$
 
 - Examples: **minimum eigenvalue** (EVP) and matrix-norm minimization 📐
-
-## 🔬 Estimating a Correlation Function
-
-- The Gaussian criterion combines a **convex** trace term with a **concave** log-determinant — a difference of convex functions 🎢
-- A difference of convex function is not globally convex, so a single ellipsoid pass is invalid 🚫
-- Apply the **convex–concave procedure (CCP)**: majorize the concave part by its tangent, minimize the convex surrogate, repeat 🔁
-- Each step is a convex problem the ellipsoid method solves directly ✅
-
-# Ellipsoid Revisited
 
 ## 🥚 The Ellipsoid as a Search Space
 
@@ -230,7 +221,7 @@ $$\rho = \frac{\tau}{n+1}, \qquad
 $$g^\mathsf{T}(x - x_c) + \beta_1 \le 0, \qquad g^\mathsf{T}(x - x_c) + \beta_2 \ge 0, \qquad \forall x \in \mathcal{K}.$$
 
 - Produced by any two-sided linear constraint $l \le a^\mathsf{T} x + b \le u$ 📏
-- The update removes a **slab**, not a half-space → faster convergence 🚀
+- The update removes a **slab**, not a half-space → fewer iterations 🚀
 
 ![Parallel cuts](ellipsoid.files/parallel_cut.pdf){height="3.0cm"}
 
@@ -238,18 +229,18 @@ $$g^\mathsf{T}(x - x_c) + \beta_1 \le 0, \qquad g^\mathsf{T}(x - x_c) + \beta_2 
 
 With $\tilde g = Q g$, $\tau^2 = \kappa\omega$, and the auxiliary quantities
 
-$$\zeta_0 = \tau^2 - \beta_0^2, \quad
-  \zeta_1 = \tau^2 - \beta_1^2, \quad
-  \xi = \sqrt{\zeta_0\zeta_1 + \Bigl(\tfrac{n}{2}(\beta_1^2 - \beta_0^2)\Bigr)^2},$$
+$$\zeta_1 = \tau^2 - \beta_1^2, \quad
+  \zeta_2 = \tau^2 - \beta_2^2, \quad
+  \xi = \sqrt{\zeta_1\zeta_2 + \Bigl(\tfrac{n}{2}(\beta_2^2 - \beta_1^2)\Bigr)^2},$$
 
 the scalar triple is
 
-$$\sigma = \frac{2\eta}{\tau^2 + \beta_0\beta_1 + \tfrac{n}{2}(\beta_0+\beta_1)^2 + \xi}, \qquad
-  \rho = \sigma\cdot\frac{\beta_0+\beta_1}{2},$$
+$$\sigma = \frac{2\eta}{\tau^2 + \beta_1\beta_2 + \tfrac{n}{2}(\beta_1+\beta_2)^2 + \xi}, \qquad
+  \rho = \sigma\cdot\frac{\beta_1+\beta_2}{2},$$
 
-$$\delta = \frac{n^2}{(n^2-1)\,\tau^2}\left(\frac{\zeta_0+\zeta_1}{2} + \frac{\xi}{n}\right), \qquad \eta = \tau^2 + n\beta_0\beta_1.$$
+$$\delta = \frac{n^2}{(n^2-1)\,\tau^2}\left(\frac{\zeta_1+\zeta_2}{2} + \frac{\xi}{n}\right), \qquad \eta = \tau^2 + n\beta_1\beta_2.$$
 
-> This form stays finite when $\beta_0 + \beta_1 = 0$ — the symmetric case a mean-offset formula cannot handle. 🧩
+> This form stays finite when $\beta_1 + \beta_2 = 0$ — the symmetric case a mean-offset formula cannot handle. 🧩
 
 ## 📉 How Fast Does the Volume Shrink?
 
@@ -310,19 +301,6 @@ $$L^2(\omega) \le R(\omega) \le U^2(\omega), \qquad R(\omega) = |H(\omega)|^2.$$
 - A CSD coefficient is a signed sum of powers of two → shifts and adds, **no multipliers** 🔢
 - The non-convex quantization constraint is folded **into the oracle** 🎯
 
-## 🌊 Spectral Factorization: FFT vs Roots
-
-| | FFT (Kolmogorov) | root-finding (Aberth–Ehrlich) |
-|:--|:--|:--|
-| transform needed | FFT library | none |
-| memory | $O(\text{oversample}\cdot N)$ | $O(N)$ |
-| tuning | none | tolerance |
-| round-trip error | $\sim 10^{-5}$ | $\sim 10^{-3}$ |
-| use for | production, high order | exploration, moderate order |
-
-- Both return a valid minimum-phase factor — they differ in the numerical profile, not the mathematics 🔬
-- The optimizer may run fewer iterations with the better-conditioned root-based factor 🔁
-
 ## 🔢 Discrete Optimization
 
 - Some variables live in a discrete set $\mathbb{D}$ — mixed-integer convex programming 🎲
@@ -332,6 +310,7 @@ $$L^2(\omega) \le R(\omega) \le U^2(\omega), \qquad R(\omega) = |H(\omega)|^2.$$
 $$g^\mathsf{T}(x - x_d) + \beta \le 0, \quad \beta \ge 0, \; g \neq 0.$$
 
 - The cut can be **shallow**; on “no effect”, perturb and **retry** 🔁
+- Retries are bounded ($M$ attempts), so each productive cut costs at most $M+1$ oracle calls — a work bound, not an optimality proof 🧾
 
 | | quantize-after | discrete in oracle |
 |:--|:--|:--|
@@ -344,6 +323,7 @@ $$g^\mathsf{T}(x - x_d) + \beta \le 0, \quad \beta \ge 0, \; g \neq 0.$$
 
 - The criterion $\log\det V + \operatorname{Tr}(V^{-1}Y)$ is a difference of convex functions 🎢
 - **CCP** turns one non-convex problem into a sequence of convex subproblems 🔁
+- No hard trust region: a bound like $\Omega \preceq 2Y$ pins the estimate to its boundary under misspecification — a bias that never fades 🚧
 - A triangular factor must be inverted by back-substitution — a symmetric routine silently corrupts the gradient ⚠️
 - Verify oracles, don't trust them: reusable checks for cut validity, subgradients, and the negative-curvature witness ✅
 
@@ -375,7 +355,7 @@ $$g^\mathsf{T}(x - x_d) + \beta \le 0, \quad \beta \ge 0, \; g \neq 0.$$
 - Early exit can beat vectorization in compiled code — **port the measurement, not the conclusion** 📌
 - An unchanged iteration count on fixed input is strong evidence that a rewrite preserved behaviour ✅
 
-## ⚖️ Ellipsoid vs Interior-Point
+## ⚖️ Companions, Not Competitors
 
 | problem | interior-point | ellipsoid (interp.) | ellipsoid (compiled) |
 |:--|--:|--:|--:|
@@ -384,9 +364,9 @@ $$g^\mathsf{T}(x - x_d) + \beta \le 0, \quad \beta \ge 0, \; g \neq 0.$$
 | FIR lowpass, $n=48$ | $1.0\times$ | $7.7\times$ | $0.26\times$ |
 
 - Runtimes relative to the interior-point solver; **below $1.0$ is faster** ⚖️
-- The per-iteration constant (~language overhead) can flip the ranking 🔁
-- Comparisons now match tolerances, alternate and repeat runs, and report solution quality (violation and objective gap) ⚖️
-- Use the ellipsoid method when constraints are reachable **only through an oracle** 🔎
+- The ranking depends on the problem class, and the per-iteration constant (the language) can flip it 🔁
+- Interior-point: explicit sparse data, large $n$, high accuracy, warm starts — ellipsoid: oracle-only or infinite constraints, quantized design 🧭
+- Neither replaces the other; a practical loop often calls one inside the other 🔗
 
 # Closing
 
@@ -420,9 +400,8 @@ $$g^\mathsf{T}(x - x_d) + \beta \le 0, \quad \beta \ge 0, \; g \neq 0.$$
 - **Bland, Goldfarb & Todd (1981)** — the ellipsoid method: a survey 📐
 - **Wu et al. (1999)** — FIR design via spectral decomposition 🎛️
 - **Goodman (1997)** — spectral factorization for FIR design 🌊
-- **Liu et al. (2007)** — affine arithmetic for robust geometric programming 🛡️
 
-> Full citations and the complete argument live in the paper **“Ellipsoid Method and the Amazing Oracles.”** 📄
+> Full citations and the complete argument live in the paper **“The Ellipsoid Method and Separation Oracles: A Practical Survey.”** 📄
 
 ## 🙋 Q&A
 

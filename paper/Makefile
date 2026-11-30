@@ -24,7 +24,7 @@ PAPER_FLAGS := -F $(CROSSREF) --lua-filter=secspacing.lua --citeproc -s -t latex
                --shift-heading-level-by=-1 --csl=$(CSL)
 PAPER_META  := ell-review.yaml latex.yaml crossref.yaml
 
-.PHONY: all paper multiplierless mle html slides figs clean
+.PHONY: all paper multiplierless mle html slides slides-review figs clean
 
 all: paper
 
@@ -69,6 +69,17 @@ ell-review.html: ell-review.md $(PAPER_META) $(CSL)
 # Remaining "Missing character" warnings for emoji are expected until the
 # source cleanup tracked in issue #4 (P2).
 slides: cutting_plane.pdf ell.pdf
+
+# Survey deck: LuaLaTeX (not xelatex) plus the emoji fallback font in
+# ell-review-preamble.tex; the preamble is a file because pandoc mangles raw
+# LaTeX in `header-includes`, and it must be passed on the command line
+# because `--include-in-header` from YAML is ignored.
+slides-review: ell-review-slides.pdf
+
+ell-review-slides.pdf: ell-review-slides.md ell-review-beamer.yaml ell-review-preamble.tex $(CSL)
+	$(PANDOC) -F $(CROSSREF) --citeproc -t beamer --pdf-engine=lualatex \
+	          --include-in-header=ell-review-preamble.tex \
+	          ell-review-beamer.yaml ell-review-slides.md -o $@
 
 cutting_plane.pdf: cutting_plane.md beamer.yaml
 	$(PANDOC) -F $(CROSSREF) -s -t beamer --toc --natbib --reference-links \

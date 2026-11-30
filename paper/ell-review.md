@@ -10,36 +10,24 @@ bibliography:
   ]
 csl: "siam-numeric.csl"
 abstract: |
-  The ellipsoid method solves a problem that interior-point methods cannot: it never needs the constraint set as a whole, only a separation oracle that answers a single query with one violated constraint. The two methods are therefore companions rather than competitors - an interior-point method when the data can be assembled, a separation oracle when the constraints are too many, infinite, or implicit to assemble - and the survey is organized around that division of labour. Three applications are examined: robust convex optimization, parametric network potential problems, and semidefinite programming, whose oracles are, respectively, a worst-case evaluation over the uncertainty set, a negative-cycle detector, and a row-based Cholesky factorization. The article also contributes implementation methodology: a split $(Q, \kappa)$ representation that removes $n^2$ multiplications per iteration, parallel cuts for two-sided constraints, a factorized $LDL^\mathsf{T}$ update with a floating-point stall guard, and quantization embedded inside the oracle so that discrete design variables need no branching. The advantages are bounded. The method cannot exploit sparsity, its iteration budget grows as $n^2$, its practical performance depends on compiled execution and on explicit numerical safeguards, and a wrong cut produces no error signal, so the oracle itself must be verified.
+  The ellipsoid method solves a problem that interior-point methods cannot: it never needs the constraint set as a whole, only a separation oracle that answers a single query with one violated constraint. The two methods are therefore companions rather than competitors - an interior-point method when the data can be assembled, a separation oracle when the constraints are too many, infinite, or implicit to assemble - and the survey is organized around that division of labour. It is worth noting that the significance of the separation oracle is often overlooked. Three applications are examined: robust convex optimization, parametric network potential problems, and semidefinite programming, whose oracles are, respectively, a worst-case evaluation over the uncertainty set, a negative-cycle detector, and a row-based Cholesky factorization. The article also contributes implementation methodology: a split $(Q, \kappa)$ representation that removes $n^2$ multiplications per iteration, parallel cuts for two-sided constraints, a factorized $LDL^\mathsf{T}$ update with a floating-point stall guard, and quantization embedded inside the oracle so that discrete design variables need no branching. The advantages are bounded. The method cannot exploit sparsity, its iteration budget grows as $n^2$, its practical performance depends on compiled execution and on explicit numerical safeguards, and a wrong cut produces no error signal, so the oracle itself must be verified.
 ---
 
 ## Introduction
 
-The reputation of the ellipsoid method is negatively impacted by its perceived slower performance in solving large-scale convex problems when compared to the interior-point method. This perception is, however, an unfair one, because it compares the two methods on the only class of problems where both are applicable, and ignores the class where only one is. In contrast to the interior-point method, the ellipsoid method does not require the explicit evaluation of all constraint functions. Instead, the method employs an ellipsoid as a search space and requires only a separation oracle that furnishes a _cutting plane_ (@sec:cutting_plane). This method is particularly well-suited to problems that involve a moderate number of design variables but have a large number of constraints, or even an infinite number of constraints. The method cannot exploit sparsity in the data, but the separation oracle can exploit structural properties of the problem.
+The ellipsoid method is usually judged by its slowness on large-scale convex problems, a judgement formed by comparing it with interior-point methods on the only class of problems where both apply. The comparison ignores the class where only one applies. Unlike an interior-point method, the ellipsoid method never evaluates all constraint functions: it carries an ellipsoid as its search space and asks a separation oracle for a _cutting plane_ (@sec:cutting_plane). It is therefore well suited to problems with a moderate number of design variables and a large or infinite number of constraints. It cannot exploit sparsity in the data, but the oracle can exploit the structure of the problem.
 
 The two methods are therefore companions rather than rivals. An interior-point method is the right instrument when the problem data can be assembled, when the dimension is large, and when the solution must be accurate to many digits; an ellipsoid-driven cutting-plane method is the right instrument when the data cannot be assembled at all, when the specification includes a quantization constraint for which no smooth formulation exists, or when the solver must be small enough to embed in an oracle. @sec:compare makes this division of labour explicit and reports measurements of both methods on the same three problems, chosen to locate the boundary between them rather than to declare a winner.
 
-Despite decades of research into the ellipsoid method [@BGT81], the importance of the separation oracle is often overlooked. This article examines three specific applications: robust convex optimization, network optimization, and semidefinite programming. The effectiveness of separation oracles is assessed for each application.
+Beyond surveying oracle techniques, the article contributes implementation methodology: a split representation of the ellipsoid that lowers the per-iteration cost (@sec:search_space), parallel cuts for two-sided constraints (@sec:parallel_cut), a numerically stable factorized update and a floating-point stall guard (@sec:stable_ellipsoid, @sec:termination), the embedding of quantized constraints inside the oracle (@sec:discrete), and a cross-language benchmark against an interior-point solver (@sec:compare). The exposition puts the shared machinery first: @sec:cutting_plane establishes the framework, @sec:ellipsoid develops the geometry of the search space and its numerical safeguards, and only then does @sec:oracles construct the problem-specific oracles, so that the central, deep, and parallel cut geometries are understood before they are applied.
 
-Beyond surveying oracle techniques, the article contributes original implementation methodology. These contributions include a split representation of the ellipsoid that lowers the per-iteration cost (@sec:search_space), parallel cuts for two-sided constraints (@sec:parallel_cut), a numerically stable factorized update and a floating-point stall guard (@sec:stable_ellipsoid, @sec:termination), the embedding of quantized constraints inside the oracle (@sec:discrete), and a cross-language benchmark against an interior-point solver (@sec:compare). The treatment is therefore both a review of how separation oracles are constructed and a practitioner's account of how the resulting method is made to work. The order of exposition is deliberate: @sec:cutting_plane establishes the cutting-plane framework, @sec:ellipsoid develops the geometry of the search space and its numerical safeguards, and only then does @sec:oracles construct the problem-specific oracles, so that the central, deep, and parallel cut geometries are understood before they are applied.
+Concretely, the method generates a sequence of ellipsoids whose volume decreases by a fixed factor at every step, which is what makes the iteration count predictable. The classical representation
+$$\{x \mid (x - x_c)P^{-1}(x - x_c) \le 1\}$$
+updates both the center $x_c$ and the matrix $P \in \mathbb{R}^{n \times n}$; splitting $P$ into a shape $Q$ and a scale $\kappa$,
+$$\{ x \mid (x-x_c)Q^{-1}(x-x_c) \le \kappa \},$$
+saves a further $n^2$ floating-point operations per iteration (@sec:search_space). @sec:parallel_cut then shows that when a constraint is two-sided, as in the magnitude bounds of a filter design, consuming the two planes in one update reduces the iteration count markedly, and that a careful implementation of either cut type needs at most one square root.
 
-The geometry of the method is developed in @sec:ellipsoid, before any application. In essence, the method generates a sequence of ellipsoids whose volume is uniformly decreased at each step, thereby ensuring a systematic and consistent approach to volume reduction. The ellipsoid is typically represented as follows:
-
-$$\{x \mid (x - x_c)P^{-1}(x - x_c) \le 1\},$$
-
-where $x_c \in \mathbb{R}^n$ is the center of the ellipsoid. The matrix $P \in \mathbb{R}^{n \times n}$ is symmetric positive definite. In each iteration, the ellipsoid method performs updates to both $x_c$ and $P$. Although updating ellipsoids is a relatively straightforward process that has been implemented for decades, we show that the cost can be reduced by an additional $n^2$ floating-point operations by splitting the matrix $P$ into two parts, namely $\kappa$ and $Q$. This yields the following form:
-
-$$\{ x \mid (x-x_c)Q^{-1}(x-x_c) \le \kappa \}.$$
-
-Moreover, @sec:parallel_cut addresses the utilization of parallel cuts. Some researchers have suggested that this technique does not result in significant improvements. Nevertheless, our findings indicate that in scenarios where specific constraints are subject to narrow upper and lower bounds, such as in the context of FIR filter designs, the incorporation of parallel cuts can markedly reduce the runtime. Furthermore, we demonstrate that when the ellipsoid method is implemented with precision, any update, whether it employs a single cut or a parallel cut, requires at most one square root.
-
-Robust optimization then enters the picture. It incorporates parameter uncertainties into the optimization problem by analyzing the worst-case scenario. The objective is to find a solution that is both reliable and performs optimally under a range of possible parameter values within a specified set of uncertainties. A robust counterpart of a convex problem preserves its convexity, despite the number of constraints growing to infinity. This renders the ellipsoid method an excellent choice for addressing such problems, and an interior-point method one that can only be applied after the infinite family is approximated by finitely many linear pieces. For further details, see @sec:robust.
-
-Furthermore, an illustration is provided of a network optimization scenario in which the ellipsoid method can be utilized. The separation oracle involves the construction of a cutting plane by finding a negative cycle within a network graph. There are algorithms available for finding negative cycles that leverage network locality and other properties, resulting in an efficient implementation of oracles. For a more detailed discussion, please refer to @sec:network.
-
-Finally, @sec:lmi addresses matrix inequalities. Recall that Cholesky or $LDL^\mathsf{T}$ decomposition allows the positive definiteness of a symmetric matrix to be checked efficiently. If a symmetric matrix $A$, with dimensions of $m \times m$, encounters a non-positive diagonal entry during decomposition, and the process is terminated at row $p$, then $A$ cannot be positive definite. In such cases, a witness vector $v$ can be constructed to certify that $A$ is not positive definite. The row-based decomposition and lazy evaluation technique enable the cutting plane to be constructed in $O(p^3)$, thus allowing its use in efficient oracle implementations.
-
-In many practical engineering problems, some design variables may be constrained to discrete forms. Since the cutting-plane method requires only a separation oracle, it can also be used for discrete problems. The only additional effort in the oracle implementation is finding the nearest discrete solution.
+The three applications that follow share one structure: an implicit constraint family, too large to enumerate, and an oracle that names one violated member per query. Robust optimization (@sec:robust) turns each interval of uncertain parameters into an infinite family of constraints while preserving convexity. A parametric network potential problem (@sec:network) becomes a family of cycle constraints, and its oracle is a negative-cycle detector. Matrix inequalities (@sec:lmi) become a family of quadratic forms, and their oracle is a row-based Cholesky factorization that returns a negative-curvature witness in $O(p^3)$. Many engineering problems also constrain some design variables to discrete values; because the method needs only an oracle, a quantization constraint can be enforced inside it, at the cost of finding the nearest admissible point (@sec:discrete).
 
 ## Cutting-Plane Method Revisited {#sec:cutting_plane}
 
@@ -100,7 +88,7 @@ Let us denote the center of the current set, denoted by $\mathcal{S}$, as $x_c$.
 
 ### From Feasibility to Optimization
 
-Let us now turn our attention to the following consideration:
+Consider the optimization problem
 
 $$
 \begin{array}{ll}
@@ -129,21 +117,11 @@ The following is a basic outline of the operational procedure of the cutting-pla
 1. **Initialization**: The initial stage of the process entails defining a search space $\mathcal{S}$ that is guaranteed to contain a solution, $x^*$.
 2. **Iteration**: In each iteration, the separation oracle is queried at the point $x_c$. A subgradient of the function at $x_c$ must then be computed. This results in the generation of a half-space that is guaranteed to contain $x^*$.
 3. If $x_c \in \mathcal{K}_\gamma$, update $\gamma$ such that $\Phi(x_c, \gamma) = 0$.
-4. **Update**: The smaller $\mathcal{S}^+$ that contains the half-space from step 2 is computed.
+4. **Update**: The smaller $\mathcal{S}^+$ that contains the half-space from step 2 is computed,
+   $$\mathcal{S}^+ = \mathcal{S} \cap \{z \mid g^\mathsf{T} (z - x_c) + \beta \le 0\}.$$
 5. **Repeat**: Repeat steps 2 to 4 until $\mathcal{S}$ is either empty or sufficiently small.
 
-Generic cutting-plane method (Optim)
-
-- **Given** an initial $\mathcal{S}$ known to contain $\mathcal{K}_\gamma$.
-- **Repeat**
-  1. Select a point $x_0$ in $\mathcal{S}$
-  2. Query the separation oracle at $x_0$
-  3. **If** $x_0 \in \mathcal{K}_\gamma$, update $\gamma$ so that $\Phi(x_0, \gamma) = 0$.
-  4. Update $\mathcal{S}$ to a smaller set that covers:
-      $$\mathcal{S}^+ = \mathcal{S} \cap \{z \mid g^\mathsf{T} (z - x_0) + \beta \le 0\} $$
-  5. **If** $\mathcal{S}^+ = \emptyset$ or it is small enough, exit.
-
-We assume that the oracle takes responsibility for this update.
+The oracle takes responsibility for step 3: when the queried point improves the best value, it reports the new value together with the cut, and the driver converts that report into a central cut rather than a deep one.
 
 ```{=latex}
 \begin{algorithm}[t]
@@ -251,7 +229,7 @@ An ellipsoid $\mathcal{E}_k(x_k, P_k)$ is specified as a set
 $$\{x \mid (x-x_k) P^{-1}_k (x - x_k) \le 1 \}, $$
 where $x_k \in \mathbb{R}^n$ is the center of the ellipsoid and $P_k \in \mathbb{R}^{n \times n}$ is a positive definite matrix.
 
-**Example**: For a 2D ellipsoid centered at (0,0) with P = [[4,0],[0,1]], the set would be all points $(x,y)$ satisfying $x^2/4 + y^2 \le 1$.
+**Example**: the ellipsoid centered at the origin with $P = \operatorname{diag}(4, 1)$ is the set of points $(x, y)$ satisfying $x^2/4 + y^2 \le 1$.
 
 \begin{figure}
 \centering
@@ -268,11 +246,9 @@ node [above right] {$x_k$};
 \label{fig:ellipsoid}
 \end{figure}
 
-Updating the ellipsoid (deep-cut)
-
-Calculation of minimum volume ellipsoid covering:
-$$\mathcal{E}_k \cap \{z \mid g^\mathsf{T} (z - x_k) + \beta \le 0 \}$$
-Let $\tilde{g} = P_k\,g$, $\tau^2 = g^\mathsf{T} P_k g$. We can make the following observations:
+For a deep cut, the update is the minimum-volume ellipsoid covering
+$$\mathcal{E}_k \cap \{z \mid g^\mathsf{T} (z - x_k) + \beta \le 0\}.$$
+With $\tilde{g} = P_k\,g$ and $\tau^2 = g^\mathsf{T} P_k g$, three cases arise:
 
 1. If $n \cdot \beta < -\tau$ (shallow cut), then no smaller ellipsoid can be found.
 
@@ -290,22 +266,17 @@ Let $\tilde{g} = P_k\,g$, $\tau^2 = g^\mathsf{T} P_k g$. We can make the followi
      \delta = \frac{n^2(\tau^2 - \beta^2)}{(n^2 - 1)\tau^2}
    $$
 
-**Example**: For $n=2$, $\tau=2$, $\beta=1$:
-$\rho = (2+2*1)/3 = 1.33$, $\sigma = 2*1.33/3 = 0.89$, $\delta = 4*(4-1)/(3*4) = 1$
+As a check, $n = 2$, $\tau = 2$, $\beta = 1$ gives $\rho = 4/3$, $\sigma = 8/9$, and $\delta = 1$.
 
-Even better, split $P$ into two factors, $\kappa$ and $Q$. Let $\tilde{g} = Q g$, $\omega = g^\mathsf{T}\tilde{g}$, and $\tau = \sqrt{\kappa\omega}$.
+Splitting $P$ into a scale $\kappa$ and a shape $Q$ recovers a further $n^2$ multiplications per iteration. With $\tilde{g} = Q g$, $\omega = g^\mathsf{T}\tilde{g}$, and $\tau = \sqrt{\kappa\omega}$,
 
 $$
 x_c^+ = x_c - \frac{\rho}{\omega} \tilde{g}, \qquad
   Q^+ = Q - \frac{\sigma}{\omega} \tilde{g}\tilde{g}^\mathsf{T}, \qquad
-  \kappa^+ = \delta\cdot\kappa
+  \kappa^+ = \delta\cdot\kappa .
 $$
 
-Reduce $n^2$ multiplications per iteration. Note that:
-
-- The determinant of $Q$ decreases monotonically.
-
-- The range of $\delta$ is $(0, n^2/(n^2 - 1))$.
+The determinant of $Q$ decreases monotonically, and $\delta$ lies in $(0, n^2/(n^2 - 1))$.
 
 #### The Ellipsoid as a Search Space and Its Initialization {#sec:search_space}
 
@@ -351,8 +322,7 @@ $$
   \delta = \frac{n^2}{n^2 - 1}.
 $$
 
-**Example**: For $n=3$, $\tau=2$:
-$\rho = 2/4 = 0.5$, $\sigma = 2/4 = 0.5$, $\delta = 9/8 = 1.125$
+As a check, $n = 3$ and $\tau = 2$ give $\rho = \sigma = 1/2$ and $\delta = 9/8 = 1.125$.
 
 #### Complete Update Parameters for Central, Deep, and Parallel Cuts {#sec:cut_params}
 
@@ -432,13 +402,13 @@ for all $x \in \mathcal{K}$.
 Only a linear inequality can produce such a parallel cut:
 $$ l \le a^\mathsf{T} x + b \le u, \qquad L \preceq F(x) \preceq U.$$
 
-They usually provide faster convergence.
+Consuming both planes at once usually reduces the iteration count, and it never costs more than applying them in two separate updates.
 
 ![Parallel cuts: the two planes $g^\mathsf{T}(x - x_c) + \beta_1 = 0$ and $g^\mathsf{T}(x - x_c) + \beta_2 = 0$ share a normal, so the ellipsoid can consume both constraints in one update instead of two.](ellipsoid.files/parallel_cut.pdf){#fig:parallel_cut width="80%"}
 
-Updating the ellipsoid.
+The update that consumes both offsets at once differs from the single-cut update only in the scalar triple.
 
-Let $\tilde{g} = Q\,g$, $\tau^2 = \kappa\cdot\omega$.
+Let $\tilde{g} = Q\,g$ and $\tau^2 = \kappa\cdot\omega$.
 
 - If $\beta_1 > \beta_2$, intersection is empty.
 
@@ -496,11 +466,9 @@ convex functions and is therefore solved by a sequence of convex subproblems
 
 ### Robust Convex Optimization {#sec:robust}
 
-Robust optimization addresses parameter uncertainty by optimizing for the worst case, which yields solutions that stay reliable across an entire uncertainty set. This study treats profit maximization as a robust geometric program under interval uncertainty. The authors work with the Cobb-Douglas production function and approximate the robust counterpart by piecewise convex linear functions, expressed as a geometric program; an illustrative example follows.
+Robust optimization addresses parameter uncertainty by optimizing for the worst case, so that the solution stays reliable across an entire uncertainty set. The reference [@Aliabadi2013Robust] treats profit maximization as a robust geometric program under interval uncertainty: it works with the Cobb-Douglas production function and approximates the robust counterpart by piecewise convex linear functions, which can then be solved by an interior-point method. The example below follows that paper, with both bounds of each interval accounted for.
 
-Here the model parameters are represented as intervals, and the authors provide upper and lower piecewise convex linear approximations of the robust counterpart, which can be solved by interior-point methods.
-
-For the purposes of this discussion, we will consider:
+The robust counterpart is:
 
 $$
 \begin{array}{ll}
@@ -578,8 +546,7 @@ solve.
 
 ### Multi-parameter Network Problems {#sec:network}
 
-In the context of network theory, a directed graph, denoted by $G = (V, E)$, represents a network.
-Let us consider the following:
+A directed graph $G = (V, E)$ represents a network. Consider the problem
 
 $$
 \begin{array}{ll}
@@ -979,7 +946,7 @@ Therefore, we can only consider the magnitude constraint on $[0,\pi]$ [@wu1999fi
 
 Generally, the problem might be difficult to solve, since we can only obtain the global optimal solution with resource-consuming methods, such as branch-and-bound [@davidson2010enriching]. However, the situation is totally different if the problem is convex, where $f(\mathbf{x})$ and $g(\mathbf{x})$ are convex functions. In such a case, the problem can be optimally solved with many efficient algorithms.
 
-Attracted by the benefits, the authors of [@wu1999fir] transformed the originally non-convex problem into a convex form via spectral decomposition:
+The formulation of [@wu1999fir] transforms the originally non-convex problem into a convex form via spectral decomposition:
 
 $$
 L^2(\omega) \le R(\omega) \le U^2(\omega), \forall \omega\in(0,\pi)
@@ -1492,17 +1459,9 @@ One qualification tempers the last of these. The separation oracle is usually th
 
 ## Cholesky Decomposition and the $LDL^\mathsf{T}$ Witness {#sec:appendix_cholesky}
 
-The Cholesky decomposition algorithm is a method used in linear algebra to decompose a Hermitian, positive-definite matrix into the product of a lower triangular matrix and its conjugate transpose.
+The Cholesky decomposition factors a Hermitian positive definite matrix uniquely as $A = L L^*$, where $L$ is lower triangular with positive diagonal entries; for a real symmetric positive definite $A$ this reads $A = L L^\mathsf{T}$. It is the fastest factorization-based test for positive definiteness, but it requires a positive definite input, which is exactly the question an LMI oracle needs answered.
 
-The Cholesky decomposition of a Hermitian positive-definite matrix $A$ is a unique decomposition where $A$ = $L L^*$, with $L$ being a lower triangular matrix containing real and positive diagonal entries, and $L^*$ representing the conjugate transpose of $L$. Every real-valued symmetric positive definite matrix and every Hermitian positive definite matrix admits a Cholesky decomposition.
-
-If $A$ is a real matrix that is symmetric and positive-definite, it can be decomposed as $A = L L^T$. Here, $L$ represents a real lower triangular matrix with positive diagonal entries.
-
-The Cholesky and $LDL^\mathsf{T}$ decompositions are matrix decomposition methods utilized in linear algebra for disparate purposes, exhibiting distinctive properties.
-
-The Cholesky decomposition is a method for decomposing a Hermitian, positive-definite matrix into the product of a lower triangular matrix and its conjugate transpose. The Cholesky decomposition is typically a faster and more numerically stable method than the $LDL^\mathsf{T}$ decomposition. Nevertheless, the input matrix must be positive definite for this to be effective.
-
-The $LDL^\mathsf{T}$ decomposition factors a symmetric matrix into a unit lower triangular matrix, a diagonal matrix, and the transpose of the lower triangular matrix. Because it avoids the square roots of Cholesky, it can be faster, and when a symmetric indefinite factorization with $2 \times 2$ pivots is used it also handles matrices that are not positive definite.
+The $LDL^\mathsf{T}$ decomposition factors a symmetric matrix as $A = L D L^\mathsf{T}$, with $L$ unit lower triangular and $D$ diagonal. It avoids the square roots of Cholesky, and with $2 \times 2$ pivots it also covers symmetric indefinite matrices.
 
 $$
 \begin{aligned}
@@ -1536,25 +1495,11 @@ $$
 
 Once more, the pattern of access enables the entire computation to be performed in-place.
 
-The Cholesky or $LDL^\mathsf{T}$ decomposition can be computed using either row-based or column-based methods:
+Either factorization can be computed row by row or column by column. In the column-based variant the inner loops compute the current column as a matrix-vector product that accumulates the effect of the previous columns; in the row-based variant they compute the current row by solving a triangular system against the previous rows. The choice matters here for a practical reason: the row-based decomposition with lazy evaluation is what lets the cut be built in $O(p^3)$, which is what makes the oracle affordable.
 
-- Column-Based: In this approach, the computation is conducted in a column-wise manner. The inner loops calculate the current column using a matrix-vector product that accumulates the effects of previous columns.
-
-- Row-Based: In this approach, the calculations are conducted row by row. The inner loops are responsible for computing the current row, which is achieved by solving a triangular system involving previous rows.
-
-The selection of each outer loop index results in a unique Cholesky algorithm, named after the portion of the matrix updated by the fundamental operation within the inner loops. The choice between a row-based or column-based method depends on the specific requirements of the problem, as well as the system properties, such as memory layout and access patterns. The row-based decomposition with lazy evaluation allows the cutting-plane construction to be completed in $O(p^3)$. This allows for the effective implementation of oracles.
-
-The Cholesky decomposition provides a witness vector that certifies a matrix is not positive definite. If a matrix fails the Cholesky decomposition, it is not positive definite.
-During the decomposition process, the diagonal of the lower triangular matrix should be calculated by finding the square root of a value, denoted as $x$. If $x$ is less than zero, this indicates that the matrix is not positive definite. This failure serves as evidence that the matrix in question is not positive definite.
-
-In the event that the Cholesky decomposition is unsuccessful due to a negative diagonal element, this indicates that the leading principal submatrix up to that point is not positive definite. The confirming vector is a standard basis vector with a 1 in the position of the failed diagonal element and zeros elsewhere; sandwiching it between the original matrix and its transpose yields a negative value, which certifies that the matrix is not positive definite.
-
-The oracle should perform a _row-based_ Cholesky decomposition such that $F(x_0) = R^\mathsf{T} R$. The notation $A_{:p,:p}$ is used to denote a submatrix $A(1:p, 1:p) \in \mathbb{R}^{p\times p}$. If the Cholesky decomposition fails at row $p$, there exists a vector $e_p$, defined as $(0, 0, \ldots, 0, 1)^\mathsf{T} \in \mathbb{R}^p$. This can be expressed as follows:
-
-- $v = R_{:p,:p}^{-1} e_p$, and
-- $v^\mathsf{T} F_{:p,:p}(x_0) v < 0$.
-
-The cut $(g, \beta)$ is then given by the following equation:
+A failed decomposition is itself a certificate. The oracle performs a _row-based_ Cholesky factorization $F(x_0) = R^\mathsf{T} R$, with $A_{:p,:p}$ denoting the submatrix $A(1:p, 1:p) \in \mathbb{R}^{p\times p}$. If the factorization stops at row $p$ because the pivot is not positive, the leading principal submatrix through row $p$ is not positive definite, and the vector $v = R_{:p,:p}^{-1} e_p$, with $e_p = (0, 0, \ldots, 0, 1)^\mathsf{T} \in \mathbb{R}^p$, satisfies
+$$v^\mathsf{T} F_{:p,:p}(x_0) v < 0.$$
+The cut $(g, \beta)$ is then given by
 
 $$(-v^\mathsf{T} \partial F_{:p,:p}(x_0) v, -v^\mathsf{T} F_{:p,:p}(x_0) v).$$
 
