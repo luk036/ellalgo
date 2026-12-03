@@ -39,6 +39,37 @@ class EllCalc:
     The class uses an instance of `EllCalcCore` to perform the low-level mathematical
     computations, while it handles the higher-level logic for selecting the appropriate
     cut type and returning the results.
+
+    Examples:
+        >>> calc = EllCalc(3)
+        >>> calc.calc_single_or_parallel(1.0, 4.0)[0]
+        <CutStatus.Success: 0>
+        >>> calc.calc_single_or_parallel([0.0, 1.0], 4.0)[0]
+        <CutStatus.Success: 0>
+        >>> EllCalc(3, use_parallel_cut=False).calc_single_or_parallel(
+        ...     [0.0, 1.0], 4.0
+        ... )[0]
+        <CutStatus.Success: 0>
+        >>> calc.calc_single_or_parallel_central_cut([0.0, -1.0], 4.0)[0]
+        <CutStatus.NoSoln: 1>
+        >>> calc.calc_single_or_parallel_central_cut([0.0, 0.5], 4.0)[0]
+        <CutStatus.Success: 0>
+        >>> calc.calc_single_or_parallel_central_cut([0.0, 3.0], 4.0)[0]
+        <CutStatus.Success: 0>
+        >>> calc.calc_parallel(1.0, 0.5, 4.0)[0]
+        <CutStatus.NoSoln: 1>
+        >>> calc.calc_parallel(0.0, 1.0, 4.0)[0]
+        <CutStatus.Success: 0>
+        >>> calc.calc_parallel(0.0, 3.0, 4.0)[0]
+        <CutStatus.Success: 0>
+        >>> calc.calc_parallel_q(1.0, 0.5, 4.0)[0]
+        <CutStatus.NoSoln: 1>
+        >>> calc.calc_parallel_q(0.0, 1.0, 4.0)[0]
+        <CutStatus.Success: 0>
+        >>> calc.calc_parallel_q(-1.0, 0.5, 1.0)[0]
+        <CutStatus.NoEffect: 2>
+        >>> calc.calc_single_or_parallel_q([0.0, 3.0], 4.0)[0]
+        <CutStatus.Success: 0>
     """
 
     _n_f: float  # Dimension of the space as a float

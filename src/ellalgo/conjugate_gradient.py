@@ -55,6 +55,26 @@ def conjugate_gradient(
 
     Raises:
         ValueError: If the method does not converge within ``max_iter`` iterations.
+
+    Examples:
+        >>> import numpy as np
+        >>> A = np.array([[4.0, 1.0], [1.0, 3.0]])
+        >>> b = np.array([1.0, 2.0])
+        >>> np.allclose(conjugate_gradient(A, b), np.linalg.solve(A, b))
+        True
+        >>> np.allclose(
+        ...     conjugate_gradient(A, b, np.array([1.0, 1.0])),
+        ...     np.linalg.solve(A, b),
+        ... )
+        True
+        >>> conjugate_gradient(np.zeros((2, 2)), b)
+        Traceback (most recent call last):
+            ...
+        ellalgo.conjugate_gradient.ConvergenceError: Conj Grad did not converge after 1000 iterations
+        >>> conjugate_gradient(A, b, max_iter=0)
+        Traceback (most recent call last):
+            ...
+        ellalgo.conjugate_gradient.ConvergenceError: Conj Grad did not converge after 0 iterations
     """
     dimension = len(b)
     if x0 is None:

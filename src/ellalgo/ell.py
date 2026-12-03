@@ -53,6 +53,20 @@ class Ell(EllBase[np.ndarray]):
 
         Returns ``None`` when :math:`\omega` is zero or denormal (so the cut
         has no effect); otherwise returns ``(omega, \tilde{g})``.
+
+        Examples:
+            >>> import numpy as np
+            >>> ell = Ell(1.0, np.zeros(2))
+            >>> omega, g_t = ell._omega(np.array([1.0, 0.0]))
+            >>> float(omega)
+            1.0
+            >>> ell._omega(np.zeros(2))
+            Traceback (most recent call last):
+                ...
+            ValueError: Gradient cannot be a zero vector.
+            >>> ell._mq = np.zeros((2, 2))
+            >>> ell._omega(np.array([1.0, 0.0])) is None
+            True
         """
         if not g.any():
             raise ValueError("Gradient cannot be a zero vector.")
@@ -98,6 +112,14 @@ class Ell(EllBase[np.ndarray]):
         described in the numerical-stability literature: once a rank-one
         downdate drives an eigenvalue of ``M`` through zero, the factorization
         raises and the driver can stop with ``CutStatus.Unknown``.
+
+        Examples:
+            >>> ell = Ell(1.0, np.zeros(2))
+            >>> ell._validate_pd()
+            True
+            >>> ell._mq[0, 0] = -1.0
+            >>> ell._validate_pd()
+            False
         """
         try:
             np.linalg.cholesky(self._kappa * self._mq)

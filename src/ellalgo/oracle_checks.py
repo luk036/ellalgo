@@ -42,6 +42,21 @@ def check_cut_valid(
 
     Returns:
         True when every feasible point satisfies the cut within ``tol``.
+
+    Examples:
+        >>> import numpy as np
+        >>> cut = (np.array([1.0]), 0.0)
+        >>> check_cut_valid(cut, np.array([0.0]), [np.array([-1.0])])
+        True
+        >>> check_cut_valid(cut, np.array([0.0]), [np.array([1.0])])
+        False
+        >>> check_cut_valid(cut, np.array([0.0]), [])
+        True
+        >>> strip = (np.array([1.0]), (0.0, 1.0))
+        >>> check_cut_valid(strip, np.array([0.0]), [np.array([-0.5])])
+        True
+        >>> check_cut_valid(strip, np.array([0.0]), [np.array([0.5])])
+        False
     """
     g, beta = cut
     g = np.asarray(g, dtype=float)
@@ -69,7 +84,18 @@ def verify_cut_valid(
     feasible_points: Sequence[ArrayType],
     tol: float = 1e-8,
 ) -> None:
-    """Raise :class:`AssertionError` unless :func:`check_cut_valid` holds."""
+    """Raise :class:`AssertionError` unless :func:`check_cut_valid` holds.
+
+    Examples:
+        >>> import numpy as np
+        >>> verify_cut_valid((np.array([1.0]), 0.0), np.array([0.0]),
+        ...                  [np.array([-1.0])])
+        >>> verify_cut_valid((np.array([1.0]), 0.0), np.array([0.0]),
+        ...                  [np.array([1.0])])  # doctest: +ELLIPSIS
+        Traceback (most recent call last):
+            ...
+        AssertionError: cut ... separates a known feasible point ...
+    """
     if not check_cut_valid(cut, x_center, feasible_points, tol):
         raise AssertionError(
             f"cut {cut!r} separates a known feasible point at x_center={x_center!r}"
@@ -101,6 +127,18 @@ def check_subgradient(
 
     Returns:
         True when the inequality holds in every probed direction.
+
+    Examples:
+        >>> import numpy as np
+        >>> f = lambda x: float(x @ x)
+        >>> check_subgradient(f, np.array([1.0, 2.0]), np.array([2.0, 4.0]))
+        True
+        >>> check_subgradient(f, np.array([1.0, 2.0]), np.array([0.0, 0.0]),
+        ...                   tol=1e-12)
+        False
+        >>> check_subgradient(f, np.array([1.0, 2.0]), np.array([2.0, 4.0]),
+        ...                   directions=[np.array([1.0, 1.0])])
+        True
     """
     xs = np.asarray(x, dtype=float)
     gs = np.asarray(grad, dtype=float)
@@ -130,7 +168,18 @@ def verify_subgradient(
     tol: float = 1e-4,
     directions: Optional[Sequence[ArrayType]] = None,
 ) -> None:
-    """Raise :class:`AssertionError` unless :func:`check_subgradient` holds."""
+    """Raise :class:`AssertionError` unless :func:`check_subgradient` holds.
+
+    Examples:
+        >>> import numpy as np
+        >>> f = lambda x: float(x @ x)
+        >>> verify_subgradient(f, np.array([1.0, 2.0]), np.array([2.0, 4.0]))
+        >>> verify_subgradient(f, np.array([1.0, 2.0]),
+        ...                    np.array([0.0, 0.0]), tol=1e-12)
+        Traceback (most recent call last):
+            ...
+        AssertionError: gradient ... is not a subgradient of f at x=...
+    """
     if not check_subgradient(func, x, grad, step, tol, directions):
         raise AssertionError(f"gradient {grad!r} is not a subgradient of f at x={x!r}")
 
@@ -148,6 +197,16 @@ def check_lmi_witness(mat_f: np.ndarray, witness: ArrayType, tol: float = 0.0) -
 
     Returns:
         True when the witness is a valid negative-curvature certificate.
+
+    Examples:
+        >>> import numpy as np
+        >>> F = np.array([[-1.0, 0.0], [0.0, -1.0]])
+        >>> check_lmi_witness(F, np.array([1.0, 0.0]))
+        True
+        >>> check_lmi_witness(np.eye(2), np.array([1.0, 0.0]))
+        False
+        >>> check_lmi_witness(F, np.array([1.0, 0.0]), tol=2.0)
+        False
     """
     v = np.asarray(witness, dtype=float)
     F = np.asarray(mat_f, dtype=float)
@@ -155,7 +214,17 @@ def check_lmi_witness(mat_f: np.ndarray, witness: ArrayType, tol: float = 0.0) -
 
 
 def verify_lmi_witness(mat_f: np.ndarray, witness: ArrayType, tol: float = 0.0) -> None:
-    """Raise :class:`AssertionError` unless :func:`check_lmi_witness` holds."""
+    """Raise :class:`AssertionError` unless :func:`check_lmi_witness` holds.
+
+    Examples:
+        >>> import numpy as np
+        >>> F = np.array([[-1.0, 0.0], [0.0, -1.0]])
+        >>> verify_lmi_witness(F, np.array([1.0, 0.0]))
+        >>> verify_lmi_witness(np.eye(2), np.array([1.0, 0.0]))  # doctest: +ELLIPSIS
+        Traceback (most recent call last):
+            ...
+        AssertionError: witness ... is not a negative-curvature certificate ...
+    """
     if not check_lmi_witness(mat_f, witness, tol):
         v = np.asarray(witness, dtype=float)
         raise AssertionError(

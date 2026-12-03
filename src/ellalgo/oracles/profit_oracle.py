@@ -61,6 +61,18 @@ class ProfitOracle(OracleOptim):
     solution (a vector of input quantities) and the current best profit, and
     it returns a cutting plane that helps to narrow down the search for the
     optimal solution.
+
+    Examples:
+        >>> import numpy as np
+        >>> oracle = ProfitOracle(
+        ...     (20.0, 40.0, 30.5), np.array([0.1, 0.4]), np.array([10.0, 35.0])
+        ... )
+        >>> cut, gamma = oracle.assess_optim(np.array([0.0, 0.0]), 0.0)
+        >>> bool(gamma > 0)
+        True
+        >>> cut, gamma = oracle.assess_optim(np.array([5.0, 0.0]), 0.0)
+        >>> gamma is None
+        True
     """
 
     idx: int = -1  # Index for round-robin constraint checking
@@ -216,6 +228,18 @@ class ProfitRbOracle(OracleOptim):
     - Production limit (k)
 
     Uses interval-based uncertainty sets for robust constraint satisfaction.
+
+    Examples:
+        >>> import numpy as np
+        >>> oracle = ProfitRbOracle(
+        ...     (20.0, 40.0, 30.5),
+        ...     np.array([0.1, 0.4]),
+        ...     np.array([10.0, 35.0]),
+        ...     (0.001, 0.007, 1.0, 1.0, 1.0),
+        ... )
+        >>> cut, gamma = oracle.assess_optim(np.array([0.0, 0.0]), 0.0)
+        >>> bool(gamma > 0)
+        True
     """
 
     def __init__(
@@ -280,6 +304,22 @@ class ProfitQOracle(OracleOptimQ):
 
     Uses continuous relaxation followed by rounding to nearest integer,
     with mechanisms to handle infeasible integer solutions.
+
+    Examples:
+        >>> import numpy as np
+        >>> oracle = ProfitQOracle(
+        ...     (20.0, 40.0, 30.5), np.array([0.1, 0.4]), np.array([10.0, 35.0])
+        ... )
+        >>> cut, xd, gamma, retry = oracle.assess_optim_q(
+        ...     np.array([0.0, 0.0]), 0.0, False
+        ... )
+        >>> retry
+        True
+        >>> cut, xd, gamma, retry = oracle.assess_optim_q(
+        ...     np.array([0.0, 0.0]), 0.0, True
+        ... )
+        >>> retry
+        False
     """
 
     xd: np.ndarray  # Discrete candidate solution in log-space

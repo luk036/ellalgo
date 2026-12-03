@@ -37,6 +37,30 @@ class EllStable(EllBase[np.ndarray]):
         array([0., 0.])
         >>> ell.tsq()
         0.0
+
+        The cut updates mirror the direct ``Ell`` representation:
+
+        >>> ell = EllStable(0.01, np.zeros(4))
+        >>> ell.update_central_cut((0.5 * np.ones(4), 0.0))
+        <CutStatus.Success: 0>
+        >>> ell = EllStable(0.01, np.zeros(4))
+        >>> ell.update_bias_cut((0.5 * np.ones(4), 0.05))
+        <CutStatus.Success: 0>
+        >>> ell = EllStable(0.01, np.zeros(4))
+        >>> ell.update_central_cut((0.5 * np.ones(4), [0.0, 0.05]))
+        <CutStatus.Success: 0>
+        >>> ell = EllStable(0.01, np.zeros(4))
+        >>> ell.update_bias_cut((0.5 * np.ones(4), [0.01, 0.04]))
+        <CutStatus.Success: 0>
+        >>> ell = EllStable(0.01, np.zeros(4))
+        >>> ell.update_q((0.5 * np.ones(4), [-0.04, 0.0625]))
+        <CutStatus.NoEffect: 2>
+        >>> ell._validate_pd()
+        True
+        >>> ell = EllStable(0.01, np.zeros(4))
+        >>> ell.no_defer_trick = True
+        >>> ell.update_central_cut((0.5 * np.ones(4), 0.0))
+        <CutStatus.Success: 0>
     """
 
     _ndim: int

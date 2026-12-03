@@ -42,6 +42,16 @@ def _stalled(tsq: float, tsq_prev: Optional[float]) -> bool:
     quantity then stalls above the tolerance and the loop would spin to
     ``max_iters`` without refining anything. This companion test detects that
     stagnation, mirroring the bracket guard already used by :func:`bsearch`.
+
+    Examples:
+        >>> _stalled(1.0, None)
+        False
+        >>> _stalled(0.0, 1.0)
+        False
+        >>> _stalled(1.0, 1.0)
+        True
+        >>> _stalled(1.0, 0.5)
+        False
     """
     if tsq_prev is None or tsq <= 0.0:
         return False
@@ -60,6 +70,12 @@ def half_nonnegative(n: Num) -> Num:
     Mirrors the C++/Rust ``half_nonnegative`` helper. For integers, unsigned
     (floor) division avoids overflow and the float-conversion drift of ``n / 2``;
     for floats it is ordinary division.
+
+    Examples:
+        >>> half_nonnegative(5)
+        2
+        >>> half_nonnegative(5.0)
+        2.5
     """
     if isinstance(n, int) and not isinstance(n, bool):
         return n // 2
@@ -73,6 +89,14 @@ class SolverResult(tuple):
     additionally exposing :attr:`status`, so callers can tell an exhausted
     search space (``Infeasible``) apart from an iteration-cap stop
     (``MaxIters``) — both previously surfaced only as ``None``.
+
+    Examples:
+        >>> result = SolverResult((1, 2), SolverStatus.Success)
+        >>> x, niter = result
+        >>> x, niter
+        (1, 2)
+        >>> result.status is SolverStatus.Success
+        True
     """
 
     status: SolverStatus
@@ -299,6 +323,22 @@ class OptimQState:
     Attributes:
         x_best: Best-so-far discrete solution (None until first improvement).
         retry: Whether the next assessment is a retry (reuse cached point).
+
+    Examples:
+        >>> state = OptimQState()
+        >>> state.x_best is None, state.retry
+        (True, False)
+        >>> state.on_shrunk(7)
+        >>> state.x_best
+        7
+        >>> state.on_update(CutStatus.Success, False)
+        True
+        >>> state.on_update(CutStatus.NoSoln, True)
+        False
+        >>> state.on_update(CutStatus.NoEffect, False)
+        False
+        >>> state.on_update(CutStatus.NoEffect, True), state.retry
+        (True, True)
     """
 
     def __init__(self) -> None:
@@ -362,6 +402,27 @@ def cutting_plane_optim_q(
 
     Returns:
         (Best discrete solution, achieved g, iterations)
+
+    Examples:
+        >>> import numpy as np
+        >>> from ellalgo.ell_config import CutStatus
+        >>> class Space:
+        ...     def xc(self):
+        ...         return np.array([0.0, 0.0])
+        ...     def tsq(self):
+        ...         return 1.0
+        ...     def update_q(self, cut):
+        ...         return CutStatus.Success
+        >>> class Oracle:
+        ...     def assess_optim_q(self, xc, gamma, retry):
+        ...         return (None, np.array([0.0, 0.0]), 1.0, False)
+        >>> opt = Options()
+        >>> opt.max_iters = 2
+        >>> x_best, gamma, niter = cutting_plane_optim_q(
+        ...     Oracle(), Space(), 0.0, opt
+        ... )
+        >>> x_best is not None, gamma, niter
+        (True, 1.0, 1)
     """
     if options is None:
         options = Options()
@@ -433,6 +494,14 @@ def bsearch(
         >>> upper, niter = bsearch(omega, (0.0, 1.0), Options())
         >>> upper > 0.5
         True
+        >>> bsearch(omega, (0.0, 1.0))[0] > 0.5
+        True
+        >>> bsearch(omega, (1.0, 1.0))[1]
+        0
+        >>> opt = Options()
+        >>> opt.max_iters = 0
+        >>> bsearch(omega, (0.0, 1.0), opt)[1]
+        0
     """
     if options is None:
         options = Options()
@@ -465,6 +534,25 @@ class BSearchAdaptor(OracleBS):
     s.t. Exists x feasible for given g
 
     Maintains state between binary search iterations for efficiency.
+
+    Examples:
+        >>> import numpy as np
+        >>> from ellalgo.ell import Ell
+        >>> class Oracle:
+        ...     def update(self, gamma):
+        ...         self.gamma = gamma
+        ...     def assess_feas(self, xc):
+        ...         return (np.array([1.0, 1.0]), 0.0) if xc[0] + xc[1] > 0 else None
+        >>> adaptor = BSearchAdaptor(Oracle(), Ell(10.0, np.zeros(2)))
+        >>> adaptor.x_best.tolist()
+        [0.0, 0.0]
+        >>> adaptor.assess_bs(1.0)
+        True
+        >>> class InfeasibleOracle(Oracle):
+        ...     def assess_feas(self, xc):
+        ...         return (np.array([1.0, 1.0]), 0.0)
+        >>> BSearchAdaptor(InfeasibleOracle(), Ell(10.0, np.zeros(2))).assess_bs(1.0)
+        False
     """
 
     def __init__(

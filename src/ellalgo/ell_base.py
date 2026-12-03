@@ -34,6 +34,21 @@ class EllBase(SearchSpace[ArrayType]):
 
     Concrete subclasses implement :meth:`_update_core`, which applies the
     cutting plane to the ellipsoid using a specific matrix update strategy.
+
+    Examples:
+        >>> import numpy as np
+        >>> from ellalgo.ell import Ell
+        >>> ell = Ell.from_radii(np.array([1.0, 2.0]), np.zeros(2))
+        >>> ell._kappa, ell._mq.tolist()
+        (1.0, [[1.0, 0.0], [0.0, 2.0]])
+        >>> ell2 = Ell.from_alpha(3.0, np.zeros(2))
+        >>> ell2._kappa
+        3.0
+        >>> ell2.set_xc(np.array([1.0, 1.0]))
+        >>> ell2.xc().tolist()
+        [1.0, 1.0]
+        >>> EllBase(1.0, np.zeros(2))._validate_pd()
+        True
     """
 
     # Instance variables:
@@ -239,6 +254,15 @@ class EllBase(SearchSpace[ArrayType]):
 
         Returns:
             CutStatus indicating success or failure of the update
+
+        Examples:
+            >>> import numpy as np
+            >>> from ellalgo.ell import Ell
+            >>> from ellalgo.ell_config import CutStatus
+            >>> ell = Ell(1.0, np.zeros(2))
+            >>> ell._mq = np.zeros((2, 2))
+            >>> ell.update_bias_cut((np.array([1.0, 0.0]), 0.0))
+            <CutStatus.NoEffect: 2>
         """
         g, beta = cut
         omega_t = self._omega(g)

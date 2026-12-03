@@ -89,6 +89,23 @@ class _Band:
 # *********************************************************************
 # number of FIR coefficients (including zeroth)
 class LowpassOracle(OracleOptim):
+    """Oracle for FIR low-pass filter design via spectral factorization.
+
+    Examples:
+        >>> import numpy as np
+        >>> omega = create_lowpass_case(8)
+        >>> h = np.zeros(8)
+        >>> h[0] = 1.0
+        >>> omega.assess_feas(h) is not None
+        True
+        >>> omega.assess_optim(h, omega.sp_sq) is not None
+        True
+        >>> h2 = np.zeros(8)
+        >>> h2[0] = -0.5
+        >>> omega.assess_feas(h2) is not None
+        True
+    """
+
     idx1: RoundRobin
 
     def __init__(
@@ -207,6 +224,24 @@ class LowpassOracle(OracleOptim):
         Two-sided bands return ``(g, (lo_viol, up_viol))``; a one-sided band
         (``upper is None``) returns ``(g, violation)``. Stopband peak tracking
         (``fmax``/``kmax``) is refreshed here when no violation is found.
+
+        Examples:
+            >>> import numpy as np
+            >>> from ellalgo.round_robin import RoundRobin
+            >>> omega = create_lowpass_case(8)
+            >>> empty = _Band(0, 0, 0.0, 1.0, RoundRobin(0))
+            >>> omega._band_cut(empty, np.zeros(8)) is None
+            True
+            >>> high = np.zeros(8)
+            >>> high[0] = 10.0
+            >>> omega._band_cut(omega._bands[0], high) is not None
+            True
+            >>> omega._band_cut(omega._bands[0], np.zeros(8)) is not None
+            True
+            >>> omega._band_cut(omega._bands[1], np.zeros(8)) is None
+            True
+            >>> float(omega.fmax)
+            0.0
         """
         upper = band.upper() if callable(band.upper) else band.upper
         if band.track_max:
