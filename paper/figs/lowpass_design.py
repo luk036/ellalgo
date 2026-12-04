@@ -18,12 +18,15 @@ from pathlib import Path
 import matplotlib
 
 matplotlib.use("Agg")
-import matplotlib.pyplot as plt
-import numpy as np
+import matplotlib.pyplot as plt  # noqa: E402
+import numpy as np  # noqa: E402
 
-from ellalgo import Ell, Options, cutting_plane_optim
-from ellalgo.oracles.lowpass_oracle import create_lowpass_case
-from ellalgo.oracles.spectral_fact import inverse_spectral_fact, spectral_fact
+from ellalgo import Ell, Options, cutting_plane_optim  # noqa: E402
+from ellalgo.oracles.lowpass_oracle import create_lowpass_case  # noqa: E402
+from ellalgo.oracles.spectral_fact import (  # noqa: E402
+    inverse_spectral_fact,
+    spectral_fact,
+)
 
 NDIM = 48
 NNZ = 4
@@ -76,7 +79,9 @@ def quantize(h: np.ndarray, nnz: int = NNZ) -> np.ndarray:
 
 def response_db(r: np.ndarray, w: np.ndarray) -> np.ndarray:
     """Squared-magnitude response in dB from the autocorrelation ``r``."""
-    A = np.column_stack([np.ones_like(w), 2 * np.cos(np.outer(w, np.arange(1, len(r))))])
+    A = np.column_stack(
+        [np.ones_like(w), 2 * np.cos(np.outer(w, np.arange(1, len(r))))]
+    )
     return 10 * np.log10(np.maximum(A @ r, 1e-30))
 
 
@@ -93,10 +98,14 @@ def main() -> None:
     pass_band = w <= PASS_EDGE * np.pi
     stop_band = w >= STOP_EDGE * np.pi
     print(f"iters={iters}")
-    print(f"continuous: passband [{db[pass_band].min():+.2f}, {db[pass_band].max():+.2f}] dB, "
-          f"stopband peak {db[stop_band].max():+.2f} dB")
-    print(f"csd({NNZ}):  passband [{dbcsd[pass_band].min():+.2f}, {dbcsd[pass_band].max():+.2f}] dB, "
-          f"stopband peak {dbcsd[stop_band].max():+.2f} dB")
+    print(
+        f"continuous: passband [{db[pass_band].min():+.2f}, {db[pass_band].max():+.2f}] dB, "
+        f"stopband peak {db[stop_band].max():+.2f} dB"
+    )
+    print(
+        f"csd({NNZ}):  passband [{dbcsd[pass_band].min():+.2f}, {dbcsd[pass_band].max():+.2f}] dB, "
+        f"stopband peak {dbcsd[stop_band].max():+.2f} dB"
+    )
 
     # --- figure 4.4: the continuous design -----------------------------------
     fig, (ax_h, ax_m) = plt.subplots(1, 2, figsize=(6.6, 2.6), constrained_layout=True)
@@ -141,7 +150,11 @@ def main() -> None:
 
     ax_m.plot(w / np.pi, np.maximum(db, -110), color="#1565C0", label="continuous")
     ax_m.plot(
-        w / np.pi, np.maximum(dbcsd, -110), "--", color="#E65100", label=f"CSD, {NNZ} digits"
+        w / np.pi,
+        np.maximum(dbcsd, -110),
+        "--",
+        color="#E65100",
+        label=f"CSD, {NNZ} digits",
     )
     ax_m.axvspan(PASS_EDGE, STOP_EDGE, color="0.85", zorder=0)
     ax_m.axvline(PASS_EDGE, color="0.4", ls="--", lw=0.8)

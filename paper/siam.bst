@@ -1,5 +1,5 @@
 
-% ====================== SIAM.BST ================================ % 
+% ====================== SIAM.BST ================================ %
 % SIAM bibliography style (24-Jan-88 version)
 %    numeric labels, alphabetic order, Mathematical Reviews abbreviations,
 %    names in \sc, titles in italics, book titles mixed upper-lower and
@@ -1037,4 +1037,3 @@ FUNCTION {end.bib}
 }
 
 EXECUTE {end.bib}
- 

@@ -9,9 +9,9 @@
 
     <link crossorigin="anonymous" href="https://assets-cdn.github.com/assets/frameworks-343a7fdeaa4388a32c78fff00bca4c2f2b7d112375af9b44bdbaed82c48ad4ee.css" integrity="sha256-NDp/3qpDiKMseP/wC8pMLyt9ESN1r5tEvbrtgsSK1O4=" media="all" rel="stylesheet" />
     <link crossorigin="anonymous" href="https://assets-cdn.github.com/assets/github-0157dc41a1a3b6b0134d891e7a891e37d63c795d2a8c89110bc41feaeac8006a.css" integrity="sha256-AVfcQaGjtrATTYkeeokeN9Y8eV0qjIkRC8Qf6urIAGo=" media="all" rel="stylesheet" />
-    
-    
-    
+
+
+
 
     <link as="script" href="https://assets-cdn.github.com/assets/frameworks-02a2451ef50432423ce9c7163b6023f79bd2dc34dd2fcc6afa6fcae17cb3ae5e.js" rel="preload" />
     <link as="script" href="https://assets-cdn.github.com/assets/github-1dc215d4eac244b2b748f89c29265c3b000229c8a2f3bf715573fdde08ac40cf.js" rel="preload" />
@@ -19,8 +19,8 @@
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta http-equiv="Content-Language" content="en">
     <meta name="viewport" content="width=1020">
-    
-    
+
+
     <title>styles/ieee.csl at master · citation-style-language/styles · GitHub</title>
     <link rel="search" type="application/opensearchdescription+xml" href="/opensearch.xml" title="GitHub">
     <link rel="fluid-icon" href="https://github.com/fluidicon.png" title="GitHub">
@@ -41,9 +41,9 @@
       <meta name="browser-stats-url" content="https://api.github.com/_private/browser/stats">
     <meta name="browser-errors-url" content="https://api.github.com/_private/browser/errors">
     <link rel="assets" href="https://assets-cdn.github.com/">
-    
+
     <meta name="pjax-timeout" content="1000">
-    
+
 
     <meta name="msapplication-TileImage" content="/windows-tile.png">
     <meta name="msapplication-TileColor" content="#ffffff">
@@ -74,9 +74,9 @@
     <meta content="ebd2748abbbb900efbc151480ec628b3ec526bfc" name="form-nonce" />
 
     <meta http-equiv="x-pjax-version" content="f812ee350bb69becf86bb370cc31a8fe">
-    
 
-      
+
+
   <meta name="description" content="Official repository for Citation Style Language (CSL) citation styles.">
   <meta name="go-import" content="github.com/citation-style-language/styles git https://github.com/citation-style-language/styles.git">
 
@@ -91,13 +91,13 @@
   <body class="logged_out   env-production windows vis-public page-blob">
     <a href="#start-of-content" tabindex="1" class="accessibility-aid js-skip-to-content">Skip to content</a>
 
-    
-    
-    
 
 
 
-      
+
+
+
+
       <div class="header header-logged-out" role="banner">
   <div class="container clearfix">
 
@@ -157,11 +157,11 @@
     <div role="main" class="main-content">
         <div itemscope itemtype="http://schema.org/SoftwareSourceCode">
     <div id="js-repo-pjax-container" class="context-loader-container js-repo-nav-next" data-pjax-container>
-      
+
 <div class="pagehead repohead instapaper_ignore readability-menu experiment-repo-nav">
   <div class="container repohead-details-container">
 
-    
+
 
 <ul class="pagehead-actions">
 
@@ -220,7 +220,7 @@
 
   </div>
   <div class="container">
-    
+
 <nav class="reponav js-repo-nav js-sidenav-container-pjax js-octicon-loaders"
      itemscope
      itemtype="http://schema.org/BreadcrumbList"
@@ -271,14 +271,14 @@
 <div class="container new-discussion-timeline experiment-repo-nav">
   <div class="repository-content">
 
-    
+
 
 <a href="/citation-style-language/styles/blob/7a4009dbc33a5401a27d53abece4e7a78b54724f/ieee.csl" class="hidden js-permalink-shortcut" data-hotkey="y">Permalink</a>
 
 <!-- blob contrib key: blob_contributors:v21:7857872492f99b2a7c6296772fc9d698 -->
 
 <div class="file-navigation js-zeroclipboard-container">
-  
+
 <div class="select-menu js-menu-container js-select-menu left">
   <button class="btn btn-sm select-menu-button js-menu-target css-truncate" data-hotkey="w"
     title="master"
@@ -497,7 +497,7 @@
   </div>
 </div>
 
-  
+
 
   <div itemprop="text" class="blob-wrapper data type-xml">
       <table class="highlight tab-size js-file-line-container" data-tab-size="8">
@@ -1909,9 +1909,9 @@
 
 
 
-    
-    
-    
+
+
+
 
     <div id="ajax-error-message" class="ajax-error-message flash flash-error">
       <svg aria-hidden="true" class="octicon octicon-alert" height="16" role="img" version="1.1" viewBox="0 0 16 16" width="16"><path d="M15.72 12.5l-6.85-11.98C8.69 0.21 8.36 0.02 8 0.02s-0.69 0.19-0.87 0.5l-6.85 11.98c-0.18 0.31-0.18 0.69 0 1C0.47 13.81 0.8 14 1.15 14h13.7c0.36 0 0.69-0.19 0.86-0.5S15.89 12.81 15.72 12.5zM9 12H7V10h2V12zM9 9H7V5h2V9z"></path></svg>
@@ -1922,12 +1922,12 @@
     </div>
 
 
-      
+
       <script crossorigin="anonymous" integrity="sha256-AqJFHvUEMkI86ccWO2Aj95vS3DTdL8xq+m/K4Xyzrl4=" src="https://assets-cdn.github.com/assets/frameworks-02a2451ef50432423ce9c7163b6023f79bd2dc34dd2fcc6afa6fcae17cb3ae5e.js"></script>
       <script async="async" crossorigin="anonymous" integrity="sha256-HcIV1OrCRLK3SPicKSZcOwACKcii879xVXP93gisQM8=" src="https://assets-cdn.github.com/assets/github-1dc215d4eac244b2b748f89c29265c3b000229c8a2f3bf715573fdde08ac40cf.js"></script>
-      
-      
-      
+
+
+
     <div class="js-stale-session-flash stale-session-flash flash flash-warn flash-banner hidden">
       <svg aria-hidden="true" class="octicon octicon-alert" height="16" role="img" version="1.1" viewBox="0 0 16 16" width="16"><path d="M15.72 12.5l-6.85-11.98C8.69 0.21 8.36 0.02 8 0.02s-0.69 0.19-0.87 0.5l-6.85 11.98c-0.18 0.31-0.18 0.69 0 1C0.47 13.81 0.8 14 1.15 14h13.7c0.36 0 0.69-0.19 0.86-0.5S15.89 12.81 15.72 12.5zM9 12H7V10h2V12zM9 9H7V5h2V9z"></path></svg>
       <span class="signed-in-tab-flash">You signed in with another tab or window. <a href="">Reload</a> to refresh your session.</span>
@@ -1945,4 +1945,3 @@
 
   </body>
 </html>
-

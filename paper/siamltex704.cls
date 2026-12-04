@@ -2,16 +2,16 @@
 %% This is file `siamltex.cls', based on article.cls
 %% Revision of siam macros for use with LaTeX 2e
 %% for the Society for Industrial and Applied
-%% Mathematics (SIAM). 
-%% 
+%% Mathematics (SIAM).
+%%
 %% November 13, 1996
 %%
 %% Version 1.2.1
-%% 
-%% You are not allowed to change this file. 
-%% 
-%% You are allowed to distribute this file under the condition that 
-%% it is distributed together with all of the files in the siam macro 
+%%
+%% You are not allowed to change this file.
+%%
+%% You are allowed to distribute this file under the condition that
+%% it is distributed together with all of the files in the siam macro
 %% distribution. These are:
 %%
 %%  siamltex.cls (this file)
@@ -22,12 +22,12 @@
 %%  docultex.tex (documentation file)
 %%  lexample.tex (example file for latex macro)
 %%
-%% If you receive only some of these files from someone, complain! 
-%% 
-%% You are NOT ALLOWED to distribute this file alone. You are NOT 
-%% ALLOWED to take money for the distribution or use of either this 
-%% file or a changed version, except for a nominal charge for copying 
-%% etc. 
+%% If you receive only some of these files from someone, complain!
+%%
+%% You are NOT ALLOWED to distribute this file alone. You are NOT
+%% ALLOWED to take money for the distribution or use of either this
+%% file or a changed version, except for a nominal charge for copying
+%% etc.
 %% \CharacterTable
 %%  {Upper-case    \A\B\C\D\E\F\G\H\I\J\K\L\M\N\O\P\Q\R\S\T\U\V\W\X\Y\Z
 %%   Lower-case    \a\b\c\d\e\f\g\h\i\j\k\l\m\n\o\p\q\r\s\t\u\v\w\x\y\z
@@ -200,9 +200,9 @@ Vol.\ #3, No.\ #4, pp.\ #5
 %
 \if@translated
 \newcommand\tpa{T{\fiveptsize HEORY}~P{\fiveptsize ROBAB.}~A{\fiveptsize PPL}}% added 1/7/04
-\def\@translation{Translated from Russian Journal}  
+\def\@translation{Translated from Russian Journal}
 \else%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-\newcommand\tpa{T{\fiveptsize HEORY}~P{\fiveptsize ROBAB.}~A{\fiveptsize PPL}}% added 1/7/04  
+\newcommand\tpa{T{\fiveptsize HEORY}~P{\fiveptsize ROBAB.}~A{\fiveptsize PPL}}% added 1/7/04
 \fi
 %
 \def\@slugger{}
@@ -260,9 +260,9 @@ Vol.\ #3, No.\ #4, pp.\ #5
 \newcommand\siopt{SIAM J.\ O{\fiveptsize PTIM}}
 \newcommand\sisc{SIAM J.\ S{\fiveptsize CI.} C{\fiveptsize OMPUT}}
 \newcommand\sirev{SIAM R{\fiveptsize EV}}
-\newcommand\mms{M{\fiveptsize ULTISCALE}~M{\fiveptsize ODEL.}~S{\fiveptsize IMUL}} % Added 9/17/02  
-   
-        
+\newcommand\mms{M{\fiveptsize ULTISCALE}~M{\fiveptsize ODEL.}~S{\fiveptsize IMUL}} % Added 9/17/02
+
+
 \setcounter{secnumdepth}{3}
 \newcounter {section}
 \newcounter {subsection}[section]
@@ -277,10 +277,10 @@ Vol.\ #3, No.\ #4, pp.\ #5
 
 
 \def\@sect#1#2#3#4#5#6[#7]#8{\ifnum #2>\c@secnumdepth
-     \def\@svsec{}\else 
+     \def\@svsec{}\else
      \refstepcounter{#1}\edef\@svsec{\csname the#1\endcsname.\hskip .5em }\fi
      \@tempskipa #5\relax
-      \ifdim \@tempskipa>\z@ 
+      \ifdim \@tempskipa>\z@
         \begingroup #6\relax
           \@hangfrom{\hskip #3\relax\@svsec}{\interlinepenalty \@M #8\par}
         \endgroup
@@ -301,7 +301,7 @@ Vol.\ #3, No.\ #4, pp.\ #5
    \else \def\@svsechd{#4\hskip #1\relax #5.}\fi
     \@xsect{#3}}
 
-              
+
 \newcommand\section{\@startsection{section}{1}{.25in}%
                                    {1.3ex \@plus .5ex \@minus .2ex}%
                                    {-.5em \@plus -.1em}%
@@ -375,14 +375,14 @@ Vol.\ #3, No.\ #4, pp.\ #5
                {\begin{list}{{\upshape \arabic{muni}.}}{\usecounter{muni}
                 \setlength{\leftmargin}{0pt}
                 \setlength{\itemindent}{38pt}}}{\end{list}}
-                                
+
 \newenvironment{@abssec}[1]{%
      \if@twocolumn
        \section*{#1}%
      \else
        \vspace{.05in}\footnotesize
        \parindent .2in
-         {\upshape\bfseries #1. }\ignorespaces 
+         {\upshape\bfseries #1. }\ignorespaces
      \fi}
      {\if@twocolumn\else\par\vspace{.1in}\fi}
 
@@ -457,11 +457,11 @@ Vol.\ #3, No.\ #4, pp.\ #5
 % message to appear.  If this happens it will be necessary to update the
 % definition of  \@tempb below and incorperate the changes into
 % the new definitions of \eqnarray.
- 
- 
+
+
 % This is the current definition of \eqnarray for the fleqn document style
 % latex.ltx
- 
+
 \def\@tempb{%
    \stepcounter{equation}%
    \def\@currentlabel{\p@equation\theequation}%
@@ -498,7 +498,7 @@ Vol.\ #3, No.\ #4, pp.\ #5
 }
 \else    \typeout{Warning: Unable to fix unknown version of \string\eqnarray.}
 \fi
- 
+
 \def\@tempb{}
 
 
@@ -523,7 +523,7 @@ Vol.\ #3, No.\ #4, pp.\ #5
 \secdef\Append\sAppend}%
  \setcounter{section}{0}%
  \setcounter{subsection}{0}%
- \renewcommand\thesection{\Alph{section}}} 
+ \renewcommand\thesection{\Alph{section}}}
 
 \newcommand\append[2][?]{%
 \refstepcounter{section}%
@@ -711,7 +711,7 @@ Vol.\ #3, No.\ #4, pp.\ #5
   \if@oneeqnum
   \else
      \@addtoreset{equation}{section}   %  \section resets 'equation' counter
-     \renewcommand{\theequation}{\thesection.\arabic{equation}}  
+     \renewcommand{\theequation}{\thesection.\arabic{equation}}
   \fi
 %
   \if@onefignum
@@ -771,6 +771,5 @@ Vol.\ #3, No.\ #4, pp.\ #5
 \def\newarticle{\input{newart.tex}}
 
 \endinput
-%% 
+%%
 %% End of file `siamltex.cls'.
-
