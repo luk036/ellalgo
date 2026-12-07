@@ -14,7 +14,7 @@ date: \today
 ::: {.column width="47%"}
 
 **🧱 Part 1 — Foundations**
-why the ellipsoid method? · separation oracles · cut types · termination
+why the ellipsoid method? · separation oracles · cut types · the cutting-plane loop
 
 **🧠 Part 2 — Amazing Oracles**
 robust optimization · parametric networks · matrix inequalities
@@ -111,17 +111,6 @@ $$
 \end{tikzpicture}
 \end{center}
 ```
-
-## ⏱️ Termination and the Stall Guard
-
-- Comparing a **scale-dependent width** against an **absolute** tolerance can never succeed 🛑
-- Once the bracket is at machine resolution, the midpoint is the only representable point
-- The counter pins and inner subproblems are solved for nothing ⏳
-- **Remedy:** terminate when the midpoint is no longer strictly inside the bracket — a *stall guard*, not a tighter tolerance 🛡️
-- The **same guard watches the ellipsoid's own size** $\tau^2 = \kappa\omega$, not just the bracket 🥚
-- A *stall* is a converged stop; a broken update is a distinct *failure* — no more silent corruption 🚨
-
-> An absolute stopping threshold should always be paired with a stall test. 📌
 
 # Amazing Oracles
 

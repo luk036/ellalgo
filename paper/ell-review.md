@@ -10,7 +10,7 @@ bibliography:
   ]
 csl: "siam-numeric.csl"
 abstract: |
-  The ellipsoid method solves a problem that interior-point methods cannot: it never needs the constraint set as a whole, only a separation oracle that answers a single query with one violated constraint. The two methods are therefore companions rather than competitors - an interior-point method when the data can be assembled, a separation oracle when the constraints are too many, infinite, or implicit to assemble - and the survey is organized around that division of labour. It is worth noting that the significance of the separation oracle is often overlooked. Three applications are examined: robust convex optimization, parametric network potential problems, and semidefinite programming, whose oracles are, respectively, a worst-case evaluation over the uncertainty set, a negative-cycle detector, and a row-based Cholesky factorization. The article also contributes implementation methodology: a split $(Q, \kappa)$ representation that removes $n^2$ multiplications per iteration, parallel cuts for two-sided constraints, a factorized $LDL^\mathsf{T}$ update with a floating-point stall guard, and quantization embedded inside the oracle so that discrete design variables need no branching. The advantages are bounded. The method cannot exploit sparsity, its iteration budget grows as $n^2$, its practical performance depends on compiled execution and on explicit numerical safeguards, and a wrong cut produces no error signal, so the oracle itself must be verified.
+  The ellipsoid method solves a problem that interior-point methods cannot: it never needs the constraint set as a whole, only a separation oracle that answers a single query with one violated constraint. The two methods are therefore companions rather than competitors - an interior-point method when the data can be assembled, a separation oracle when the constraints are too many, infinite, or implicit to assemble - and the survey is organized around that division of labour. It is worth noting that the significance of the separation oracle is often overlooked. Three applications are examined: robust convex optimization, parametric network potential problems, and semidefinite programming, whose oracles are, respectively, a worst-case evaluation over the uncertainty set, a negative-cycle detector, and a row-based Cholesky factorization. The article also contributes implementation methodology: a split $(Q, \kappa)$ representation that removes $n^2$ multiplications per iteration, parallel cuts for two-sided constraints, a factorized $LDL^\mathsf{T}$ update, and quantization embedded inside the oracle so that discrete design variables need no branching. The advantages are bounded. The method cannot exploit sparsity, its iteration budget grows as $n^2$, its practical performance depends on compiled execution and on explicit numerical safeguards, and a wrong cut produces no error signal, so the oracle itself must be verified.
 ---
 
 ## Introduction
@@ -19,7 +19,7 @@ The ellipsoid method is usually judged by its slowness on large-scale convex pro
 
 The two methods are therefore companions rather than rivals. An interior-point method is the right instrument when the problem data can be assembled, when the dimension is large, and when the solution must be accurate to many digits; an ellipsoid-driven cutting-plane method is the right instrument when the data cannot be assembled at all, when the specification includes a quantization constraint for which no smooth formulation exists, or when the solver must be small enough to embed in an oracle. @sec:compare makes this division of labour explicit and reports measurements of both methods on the same three problems, chosen to locate the boundary between them rather than to declare a winner.
 
-Beyond surveying oracle techniques, the article contributes implementation methodology: a split representation of the ellipsoid that lowers the per-iteration cost (@sec:search_space), parallel cuts for two-sided constraints (@sec:parallel_cut), a numerically stable factorized update and a floating-point stall guard (@sec:stable_ellipsoid, @sec:termination), the embedding of quantized constraints inside the oracle (@sec:discrete), and a cross-language benchmark against an interior-point solver (@sec:compare). The exposition puts the shared machinery first: @sec:cutting_plane establishes the framework, @sec:ellipsoid develops the geometry of the search space and its numerical safeguards, and only then does @sec:oracles construct the problem-specific oracles, so that the central, deep, and parallel cut geometries are understood before they are applied.
+Beyond surveying oracle techniques, the article contributes implementation methodology: a split representation of the ellipsoid that lowers the per-iteration cost (@sec:search_space), parallel cuts for two-sided constraints (@sec:parallel_cut), a numerically stable factorized update (@sec:stable_ellipsoid), the embedding of quantized constraints inside the oracle (@sec:discrete), and a cross-language benchmark against an interior-point solver (@sec:compare). The exposition puts the shared machinery first: @sec:cutting_plane establishes the framework, @sec:ellipsoid develops the geometry of the search space and its numerical safeguards, and only then does @sec:oracles construct the problem-specific oracles, so that the central, deep, and parallel cut geometries are understood before they are applied.
 
 Concretely, the method generates a sequence of ellipsoids whose volume decreases by a fixed factor at every step, which is what makes the iteration count predictable. The classical representation
 $$\{x \mid (x - x_c)P^{-1}(x - x_c) \le 1\}$$
@@ -143,42 +143,6 @@ The oracle takes responsibility for step 3: when the queried point improves the 
 \end{algorithmic}
 \end{algorithm}
 ```
-
-#### Termination Criteria and the Stall Guard {#sec:termination}
-
-The optimization form of the cutting-plane method is often driven by a binary
-search on the best-so-far value $\gamma$, and the search terminates when the
-width of the current bracket falls below a prescribed tolerance. A common
-implementation compares this width, which scales with the magnitude of the
-bracket, against an absolute constant. Such a test can never be satisfied: once
-the bracket has collapsed to the resolution of floating-point arithmetic, the
-midpoint is the only representable point it contains, and the width stalls at
-approximately the unit in the last place of the bracket end points. If the
-tolerance is smaller than this resolution, the loop stops shrinking but
-continues to iterate until an unrelated iteration cap is reached, pinning the
-iteration counter and wasting inner subproblem solves on brackets that cannot be
-refined further.
-
-The remedy is a stall guard rather than a tighter tolerance. Before accepting
-the midpoint, the driver checks whether it is strictly inside the bracket,
-$$\gamma = \text{lower} + \tau, \qquad \text{lower} < \gamma < \text{upper},$$
-and terminates when this test fails, where $\tau$ is the half-width. When the
-guard fires, no further refinement is representable, so terminating cannot
-alter the answer; the returned value is identical to the one a converged
-tolerance test would have produced. This turns an implementation-dependent
-iteration count into one governed by the information content of the
-floating-point format. The same caution applies to the volume of the ellipsoid:
-an absolute stopping threshold on a quantity that scales with the problem data
-should always be paired with a stall detection test.
-
-The same guard is applied to the ellipsoid itself, not only to the binary-search
-bracket. Each driver tracks the size measure $\tau^2 = \kappa\omega$ and
-terminates with a distinct *stalled* status once that measure stops decreasing
-beyond floating-point resolution; a stall is a converged stop rather than a
-failure. The guard is enabled by default and is shared by the three
-implementations, whose status vocabulary also separates an exhausted search
-space (infeasible), an iteration-cap stop, a stall, and a genuine numerical
-breakdown.
 
 ### Example: Profit Maximization {#sec:profit}
 
@@ -1006,7 +970,6 @@ The section's guidance can be condensed into a short checklist.
 | Prefer the factorized (stable) representation in compiled code; keep the direct one for prototyping or unvectorized interpreted use. | The stable form is near-free insurance when compiled, yet can exceed $100\times$ slower when not. |
 | Port the measurement, not the conclusion. | A vectorization win in one language or workload frequently fails to generalize. |
 | Preserve exact iteration counts on fixed test problems. | An unchanged count is strong evidence that an optimization preserved behavior. |
-| Pair an absolute stopping threshold with a stall test. | A threshold on a scale-dependent quantity cannot terminate at floating-point resolution and otherwise burns inner solves. |
 | Surface a numerical breakdown as a distinct status, not a sentinel value. | The direct representation can lose definiteness silently; only an explicit failure signal makes the corruption observable. |
 : Engineering rules of thumb for embeddable oracles, distilled from the implementation study of this section. {#tbl:rules_of_thumb}
 
@@ -1369,8 +1332,8 @@ $K = 2n\ln(V_0/V_{\min})$ the number of productive cuts that the volume bound of
 @sec:cut_params permits. Each productive iteration is preceded by at most $M$
 unproductive oracle calls, and the outer driver charges every call, productive
 or not, to its iteration budget, so the total number of oracle calls is at most
-$(M+1)K$; the driver stops when the ellipsoid is exhausted, when the stall guard
-of @sec:termination fires, or when the iteration cap is reached. Since the size
+$(M+1)K$; the driver stops when the ellipsoid is exhausted or when the
+iteration cap is reached. Since the size
 measure $\kappa\omega$ is non-increasing under every cut, an unproductive call
 cannot enlarge the search space and the loop cannot cycle indefinitely.
 
@@ -1448,7 +1411,7 @@ While the ellipsoid method may be perceived as slower than interior-point method
 
 The advantages above come with limitations that the preceding sections establish and that a prospective user should weigh. The method cannot exploit sparsity in the problem data, so any structural efficiency must be supplied by the separation oracle, and its iteration budget of order $n^2$ means that interior-point methods scale better as the number of design variables grows (@sec:compare). The comparison in @sec:compare is itself a research-grade implementation set against a mature solver stack: the interior-point path admits warm starts, whereas the ellipsoid method restarts from a containing body, and the per-iteration overhead of an interpreted environment can reverse the ranking even when the compiled method is faster; the stopping criteria are now matched and the two solutions are scored for equal accuracy, but the comparison remains sensitive to the language of expression. What the comparison supports is a division of labour (@tbl:division_of_labour) rather than a ranking: the two methods consume different inputs, and the right question is whether the constraints can be assembled, not which method is faster on the problems where both apply.
 
-Numerical robustness is not automatic either: the direct matrix representation can lose positive definiteness silently, which motivates the factorized variant of @sec:stable_ellipsoid; an absolute stopping threshold on a scale-dependent quantity must be paired with the stall guard of @sec:termination; and a triangular factor must be inverted by triangular back-substitution rather than a general symmetric routine (@sec:ccp). Each of these is now backed by an explicit mechanism: an opt-in definiteness check that reports a distinct failure status, a stall guard enabled by default, and reusable helpers for verifying an oracle. The oracle frameworks carry approximation risks of their own, and the survey now classifies them rather than merely listing them. The retry loop of the discrete oracle (@sec:discrete_oracle) is bounded and cannot prevent termination, but it bounds the work and not the quality, since the discrete problem is non-convex. A hard trust region in the convex-concave procedure (@sec:ccp) can introduce a bias that does not vanish with the sample size, which is why the surrogate is left unconstrained. These are the price of a solver that applies where interior-point methods cannot, and they are the reason its practical viability rests on compiled execution, floating-point discipline, and domain-specific oracle engineering.
+Numerical robustness is not automatic either: the direct matrix representation can lose positive definiteness silently, which motivates the factorized variant of @sec:stable_ellipsoid; and a triangular factor must be inverted by triangular back-substitution rather than a general symmetric routine (@sec:ccp). Each of these is now backed by an explicit mechanism: an opt-in definiteness check that reports a distinct failure status, and reusable helpers for verifying an oracle. The oracle frameworks carry approximation risks of their own, and the survey now classifies them rather than merely listing them. The retry loop of the discrete oracle (@sec:discrete_oracle) is bounded and cannot prevent termination, but it bounds the work and not the quality, since the discrete problem is non-convex. A hard trust region in the convex-concave procedure (@sec:ccp) can introduce a bias that does not vanish with the sample size, which is why the surrogate is left unconstrained. These are the price of a solver that applies where interior-point methods cannot, and they are the reason its practical viability rests on compiled execution, floating-point discipline, and domain-specific oracle engineering.
 
 One qualification tempers the last of these. The separation oracle is usually the entry barrier, and with capable language-model assistance the authoring of one is no longer the obstacle it once was. Verification is not delegated so easily: the method is only as sound as the oracle it queries, and an invalid cut or a wrong subgradient returns a wrong answer without any signal in the iteration count. The user's effort shifts from writing the oracle to testing it, a real reduction that nevertheless leaves the domain knowledge, and the responsibility for correctness, where it was.
 
