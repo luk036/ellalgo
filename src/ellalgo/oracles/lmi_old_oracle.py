@@ -29,10 +29,8 @@ class LMIOldOracle(LMIBase, OracleFeas):
     For better performance with large matrices, use `LMIOracle` which uses lazy
     evaluation.
 
-    Concrete LMI oracle: builds the matrix ``A = B − Σ_k F_k x_k`` eagerly and
-    feeds a lambda element accessor with a positive ``sym_quad`` sign to the
-    shared LMIBase skeleton. Behaviorally identical to `LMIOracle`, which uses
-    lazy evaluation instead of a pre-built matrix.
+    Concrete LMI oracle: builds the matrix ``A = B − Σ_k F_k x_k`` eagerly with
+    a single ``tensordot`` and a positive ``sym_quad`` sign.
 
     Examples:
         >>> import numpy as np
@@ -49,6 +47,7 @@ class LMIOldOracle(LMIBase, OracleFeas):
     mat_f: List[np.ndarray]
     mat_f0: np.ndarray
     ldlt_mgr: LDLTMgr
+    _f_stack: np.ndarray
 
     def __init__(self, mat_f: List[np.ndarray], mat_b: np.ndarray):
         """Initialize the LMI oracle with coefficient matrices.
@@ -60,6 +59,7 @@ class LMIOldOracle(LMIBase, OracleFeas):
         self.mat_f = mat_f
         self.mat_f0 = mat_b
         self.ldlt_mgr = LDLTMgr(len(mat_b))
+        self._f_stack = np.stack(mat_f)
 
     def assess_feas(self, xc: np.ndarray) -> Optional[Cut]:
         """Assess the feasibility of a candidate solution.
@@ -85,7 +85,5 @@ class LMIOldOracle(LMIBase, OracleFeas):
             >>> oracle.assess_feas(np.array([0.0, 0.0])) is None
             True
         """
-        n = len(xc)
-        A = self.mat_f0.copy()
-        A -= sum(self.mat_f[k] * xc[k] for k in range(n))
-        return self._assess(lambda i, j: A[i, j], +1)
+        A = self.mat_f0 - np.tensordot(xc, self._f_stack, axes=1)
+        return self._assess_matrix(A, +1)

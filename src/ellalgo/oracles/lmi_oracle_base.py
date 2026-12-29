@@ -45,7 +45,28 @@ class LMIBase:
         """
         if self.ldlt_mgr.factor(get_elem):
             return None  # Matrix is PSD => feasible solution
-        # If infeasible, compute cut information:
+        return self._make_cut(sign)
+
+    def _assess_matrix(self, mat: np.ndarray, sign: int) -> Optional[Cut]:
+        """Assess an explicitly built symmetric matrix.
+
+        Skips the lazy element callback entirely and factorizes the dense
+        matrix directly.
+
+        Args:
+            mat: The symmetric LMI matrix A(x) to test for PSD.
+            sign: +1 or -1 convention for the sym_quad subgradient.
+
+        Returns:
+            None if A(x) is positive definite (feasible); otherwise a cut
+            tuple (g, ep) where g is the subgradient and ep the violation.
+        """
+        if self.ldlt_mgr.factorize(mat):
+            return None
+        return self._make_cut(sign)
+
+    def _make_cut(self, sign: int) -> Cut:
+        """Build the separating cut from the current failed factorization."""
         ep = self.ldlt_mgr.witness()  # Witness vector for negative eigenvalue
         # Compute subgradient components through symmetric quadratic form
         g = np.array([sign * self.ldlt_mgr.sym_quad(Fk) for Fk in self.mat_f])
