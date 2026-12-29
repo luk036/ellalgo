@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+### Performance
+- **Dense vectorized LDL^T factorization**: `LDLTMgr.factorize` now copies the matrix and runs a column-wise dense LDL^T with rank-1 Schur-complement updates; the lazy element-access API materializes the lower triangle once and reuses the same dense kernel. Preserves pivot/witness semantics, including semidefinite restarts.
+- **Vectorized LMI matrix assembly**: `LMIOracle`, `LMI0Oracle`, and `LMIOldOracle` pre-stack their coefficient matrices and build `A(x)` with a single `np.tensordot`, passing the dense matrix directly to `LDLTMgr.factorize`.
+
+### Documentation
+- **Linear programming example**: Added a `min c^T x s.t. A x <= b` oracle example to the Quick Start (`docs/index.md`).
+- **PyScaffold metadata**: Bumped the recorded PyScaffold template version from 4.5 to 4.7.
+
+
 ## Version 0.10 (2026-11-20)
 
 ### Features

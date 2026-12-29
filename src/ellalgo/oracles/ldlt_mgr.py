@@ -69,32 +69,79 @@ class LDLTMgr:
         """
         Performs LDLT factorization on a NumPy array.
 
-        This method is a convenience wrapper around the `factor` method. It
-        allows you to perform the factorization directly on a NumPy array
-        without needing to provide a custom element access function.
+        The array is copied so the caller's matrix is not overwritten.
 
         Args:
             mat (np.ndarray): The symmetric matrix to be factorized.
 
         Returns:
             bool: `True` if the matrix is positive-definite, `False` otherwise.
+
+        Examples:
+            >>> mat = np.array([[1.0, 0.5, 0.5], [0.5, 1.25, 0.75], [0.5, 0.75, 1.5]])
+            >>> ldl = LDLTMgr(3)
+            >>> ldl.factorize(mat)
+            True
         """
-        return self.factor(lambda i, j: mat[i, j])
+        return self._factor_dense(mat, allow_semidefinite=False)
+
+    def _factor_dense(self, mat: np.ndarray, allow_semidefinite: bool) -> bool:
+        """Dense, column-wise LDL^T factorization with rank-1 trailing updates.
+
+        The factorization sweeps column by column; each step divides one
+        column by its pivot and applies a vectorized rank-1 update to the
+        trailing submatrix (the Schur complement). Pivot policy matches the
+        legacy lazy sweep: a negative pivot always fails, while a zero pivot
+        either fails (``allow_semidefinite=False``) or restarts the sweep on
+        the untouched trailing submatrix (``allow_semidefinite=True``).
+
+        Args:
+            mat: Symmetric matrix to factorize.
+            allow_semidefinite: Whether zero pivots are accepted.
+
+        Returns:
+            bool: True if the matrix is (semi)definite per the policy.
+        """
+        n = self._ndim
+        a = np.array(mat, dtype=float, copy=True)
+        if a.shape != (n, n):
+            raise ValueError(f"Expected a {n}x{n} matrix, got {a.shape}")
+        orig = a.copy()
+        self._storage.fill(0.0)
+        self.pos = (0, 0)
+        start = 0
+        for j in range(n):
+            diag = a[j, j]
+            if diag < 0.0:
+                self._storage[j, j] = diag
+                self.pos = (start, j + 1)
+                return False
+            if diag == 0.0:
+                self._storage[j, j] = 0.0
+                if not allow_semidefinite:
+                    self.pos = (start, j + 1)
+                    return False
+                start = j + 1  # restart on the raw trailing submatrix
+                if start < n:
+                    a[start:, start:] = orig[start:, start:]
+                continue
+            self._storage[j, j] = diag
+            if j + 1 < n:
+                col = a[j + 1 :, j] / diag
+                self._storage[j + 1 :, j] = col
+                # Rank-1 update of the trailing Schur complement.
+                a[j + 1 :, j + 1 :] -= np.outer(col, a[j + 1 :, j])
+        return self.is_spd()
 
     def _factor_impl(
         self,
         get_elem: Callable[[int, int], float],
         allow_semidefinite: bool,
     ) -> bool:
-        """Shared LDL^T factorization skeleton.
+        """Factorize a symmetric matrix supplied through a lazy element accessor.
 
-        Row-wise sweep identical for both public entry points; the
-        `allow_semidefinite` flag selects the pivot handling. With
-        `allow_semidefinite=False` the start index stays at 0 and any
-        `diag <= 0` stops the sweep (matching `factor`); with
-        `allow_semidefinite=True` a zero pivot advances the start index and
-        only `diag < 0` stops the sweep (matching
-        `factor_with_allow_semidefinite`).
+        The lower triangle is materialized once (the matrix is symmetric),
+        then handed to the dense, column-wise :meth:`_factor_dense` kernel.
 
         Args:
             get_elem: Function that returns matrix element at (i,j) position.
@@ -104,27 +151,14 @@ class LDLTMgr:
         Returns:
             bool: True if the matrix is (semi)definite per the policy.
         """
-        start: int = 0  # range start
-        self.pos = (0, 0)
-        for i in range(self._ndim):
-            diag = get_elem(i, start)
-            for j in range(start, i):
-                self._storage[j, i] = diag  # keep it for later use
-                self._storage[i, j] = diag / self._storage[j, j]  # the L[i, j]
-                stop = j + 1
-                diag = get_elem(i, stop) - self._storage[i, start:stop].dot(
-                    self._storage[start:stop, stop]
-                )
-            self._storage[i, i] = diag
-            if diag < 0.0:
-                self.pos = start, i + 1
-                break
-            if diag == 0.0:
-                if not allow_semidefinite:
-                    self.pos = start, i + 1
-                    break
-                start = i + 1  # T[i, i] == 0 (very unlikely), restart at i+1
-        return self.is_spd()
+        n = self._ndim
+        mat = np.empty((n, n), dtype=float)
+        for i in range(n):
+            for j in range(i + 1):
+                value = get_elem(i, j)
+                mat[i, j] = value
+                mat[j, i] = value
+        return self._factor_dense(mat, allow_semidefinite)
 
     def factor(self, get_elem: Callable[[int, int], float]) -> bool:
         """

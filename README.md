@@ -43,5 +43,5 @@ In the context of the Ellipsoid Method, a parallel cut refers to a pair of linea
 
 ## 👉 Note
 
-This project has been set up using PyScaffold 4.5. For details and usage
+This project has been set up using PyScaffold 4.7. For details and usage
 information on PyScaffold see https://pyscaffold.org/.

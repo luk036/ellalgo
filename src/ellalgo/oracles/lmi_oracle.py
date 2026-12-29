@@ -6,9 +6,9 @@ of the form:
 
     B - (F₁x₁ + F₂x₂ + ... + Fₙxₙ) ⪰ 0
 
-where B and Fᵢ are symmetric matrices. It uses lazy element-wise matrix
-construction and LDL^T factorization to check positive semidefiniteness,
-avoiding construction of the full matrix whenever possible.
+where B and Fᵢ are symmetric matrices. It builds the matrix with a single
+vectorized contraction and uses LDL^T factorization to check
+positive semidefiniteness.
 
 When a point is infeasible, the oracle returns a separating hyperplane (cut)
 derived from the LDL^T witness vector, enabling the cutting-plane algorithm
@@ -45,14 +45,14 @@ class LMIOracle(LMIBase, OracleFeas):
     separating hyperplane (a "cut") that separates the infeasible point from
     the feasible set.
 
-    Concrete LMI oracle: supplies the lazy element accessor
-    ``A(i,j) = B(i,j) - Σ_k F_k(i,j) x_k`` with a positive ``sym_quad`` sign
-    to the shared LMIBase skeleton.
+    Concrete LMI oracle: assembles ``A(x) = B - Σ_k F_k x_k`` with one
+    ``tensordot`` call and a positive ``sym_quad`` sign.
     """
 
     mat_f: List[np.ndarray]
     mat_f0: np.ndarray  # Constant term matrix in LMI
     ldlt_mgr: LDLTMgr
+    _f_stack: Optional[np.ndarray]
 
     def __init__(self, mat_f: List[np.ndarray], mat_b: np.ndarray):
         """Initialize LMI Oracle with problem matrices.
@@ -68,6 +68,8 @@ class LMIOracle(LMIBase, OracleFeas):
         self.ldlt_mgr = LDLTMgr(
             len(mat_b)
         )  # Factorization manager for LDLT decomposition
+        # Pre-stack coefficient matrices once so each assessment is one gemv.
+        self._f_stack = np.stack(mat_f) if mat_f else None
 
     def assess_feas(self, xc: np.ndarray) -> Optional[Cut]:
         """
@@ -88,13 +90,8 @@ class LMIOracle(LMIBase, OracleFeas):
             the measure of violation.
         """
 
-        def get_elem(i: int, j: int) -> float:
-            """Construct element (i,j) of M(xc) = B - ∑ F_k*xc_k.
-
-            Implements the LMI matrix construction element-wise for factorization.
-            This avoids full matrix construction, enabling sparse computation.
-            """
-            s = sum(Fk[i, j] * xk for Fk, xk in zip(self.mat_f, xc))
-            return self.mat_f0[i, j] - s
-
-        return self._assess(get_elem, +1)
+        if self._f_stack is None:
+            mat = self.mat_f0.copy()
+        else:
+            mat = self.mat_f0 - np.tensordot(xc, self._f_stack, axes=1)
+        return self._assess_matrix(mat, +1)
